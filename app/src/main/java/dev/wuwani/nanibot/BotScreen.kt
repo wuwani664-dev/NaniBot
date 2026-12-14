@@ -101,11 +101,6 @@ fun BotScreen(prefs: Prefs, api: Api, active: Boolean, toast: (String) -> Unit) 
             StatusPill(pillText, pillColor)
             Spacer(Modifier.height(12.dp))
 
-            if (status.helperUp == true && !status.afUp) {
-                ActionButton("Open AutoFarmers", Icons.Rounded.PowerSettingsNew) {
-                    scope.launch { toast(api.postMsg("/launch", JSONObject(), helper = true)) }
-                }
-            }
             Spacer(Modifier.height(16.dp))
             Text("Farm", color = Muted, fontSize = 13.sp)
             Spacer(Modifier.height(6.dp))
@@ -130,6 +125,27 @@ fun BotScreen(prefs: Prefs, api: Api, active: Boolean, toast: (String) -> Unit) 
                     confirm = "Sync from GitHub, restart AutoFarmers and resume the same farmer?" to { run("!update") }
                 }
                 ActionButton("Refresh", Icons.Rounded.Refresh) { status.poke++ }
+            }
+            Spacer(Modifier.height(14.dp))
+            Text("AutoFarmers app", color = Muted, fontSize = 13.sp)
+            Spacer(Modifier.height(6.dp))
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                fun helper(path: String) = scope.launch {
+                    toast(api.postMsg(path, JSONObject(), helper = true, timeoutMs = 60000)); status.poke++
+                }
+                if (status.afUp) {
+                    ActionButton("Restart AutoFarmers", Icons.Rounded.RestartAlt) {
+                        confirm = "Stop the farmers and restart AutoFarmers?" to { toast("Restarting…"); helper("/restart") }
+                    }
+                    ActionButton("Close AutoFarmers", Icons.Rounded.PowerSettingsNew) {
+                        confirm = "Stop the farmers and close AutoFarmers?" to { helper("/close") }
+                    }
+                } else {
+                    ActionButton("Open AutoFarmers", Icons.Rounded.PowerSettingsNew, enabled = status.helperUp == true) { helper("/launch") }
+                    ActionButton("Force restart", Icons.Rounded.RestartAlt, enabled = status.helperUp == true) {
+                        confirm = "Close any frozen AutoFarmers and open it again?" to { helper("/restart") }
+                    }
+                }
             }
 
             info?.optString("rewards")?.takeIf { it.isNotBlank() }?.let {
