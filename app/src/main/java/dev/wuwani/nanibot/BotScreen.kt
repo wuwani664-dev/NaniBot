@@ -71,120 +71,41 @@ import org.json.JSONObject
 @Composable
 fun BotScreen(prefs: Prefs, api: Api, active: Boolean, toast: (String) -> Unit) {
     val scope = rememberCoroutineScope()
-    val stream = rememberStream(if (prefs.isSet) prefs.base() + "/stream" else null, prefs.key, active)
-
-    var info by remember { mutableStateOf<JSONObject?>(null) }
-    var helperUp by remember { mutableStateOf<Boolean?>(null) }
-    var afUp by remember { mutableStateOf(false) }
+    val status = rememberBotStatus(prefs, api, active)
+    val info = status.info
     var reply by remember { mutableStateOf<String?>(null) }
-    var touch by remember { mutableStateOf(true) }
-    var keyboard by remember { mutableStateOf(false) }
     var sheet by remember { mutableStateOf("") }  // "", "farmers", "demons", "logs"
     var confirm by remember { mutableStateOf<Pair<String, () -> Unit>?>(null) }
-    var box by remember { mutableStateOf(IntSize.Zero) }
-
-    // status: /info from AutoFarmers, else ask the helper
-    LaunchedEffect(active, prefs.host) {
-        while (active && prefs.isSet) {
-            val r = api.getJson("/info", timeoutMs = 4000)
-            if (r.ok) { info = r.json(); afUp = true; helperUp = true }
-            else {
-                info = null; afUp = false
-                val h = api.getJson("/ping", helper = true, timeoutMs = 4000)
-                helperUp = if (h.code == 0) false else h.ok
-            }
-            delay(3000)
-        }
-    }
 
     fun run(text: String, long: Boolean = false) = scope.launch {
         val msg = api.cmd(text)
+        status.poke++
         if (long || msg.length > 80 || '\n' in msg) reply = msg else toast(msg)
     }
 
-    val running = info?.optJSONArray("running")?.let { a -> List(a.length()) { a.getString(it) } } ?: emptyList()
-    val paused = info?.optJSONArray("paused")?.length()?.let { it > 0 } ?: false
+    val running = status.running
+    val paused = status.paused
     val (pillText, pillColor) = when {
         !prefs.isSet -> "Set up the laptop in Settings" to Warn
-        stream.live && running.isNotEmpty() -> "${if (paused) "Paused" else "Running"}: ${running.joinToString()} · ${stream.fps} fps" to (if (paused) Warn else Good)
-        stream.live -> "Nothing running · ${stream.fps} fps" to Accent
-        afUp -> "Game window not visible" to Warn
-        helperUp == true -> "AutoFarmers is closed" to Warn
-        helperUp == false && stream.failCode == 403 -> "Wrong key" to Bad
-        helperUp == false -> "Laptop unreachable" to Bad
+        running.isNotEmpty() -> "${if (paused) "Paused" else "Running"}: ${running.joinToString()}" to (if (paused) Warn else Good)
+        status.afUp -> "AutoFarmers open · nothing running" to Accent
+        status.helperUp == true -> "AutoFarmers is closed" to Warn
+        status.helperUp == false -> "Laptop unreachable" to Bad
         else -> "Connecting…" to Muted
     }
 
     Column(Modifier.fillMaxSize()) {
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(16.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Bot", fontSize = 28.sp, style = MaterialTheme.typography.headlineMedium, modifier = Modifier.weight(1f))
-                FilterChip(selected = touch, onClick = { touch = !touch },
-                    label = { Text(if (touch) "Touch on" else "Touch off") },
-                    leadingIcon = { Icon(Icons.Rounded.TouchApp, null, Modifier.size(18.dp)) })
-            }
+            Text("Bot", fontSize = 28.sp, style = MaterialTheme.typography.headlineMedium)
             Spacer(Modifier.height(8.dp))
             StatusPill(pillText, pillColor)
             Spacer(Modifier.height(12.dp))
 
-            // live game picture
-            val frame = stream.frame
-            val ratio = frame?.let { it.width.toFloat() / it.height } ?: (16f / 9f)
-            Box(
-                Modifier.fillMaxWidth().aspectRatio(ratio).clip(RoundedCornerShape(18.dp))
-                    .background(Color.Black).onSizeChanged { box = it }
-                    .pointerInput(touch, frame?.width) {
-                        if (!touch) return@pointerInput
-                        detectTapGestures { p ->
-                            val f = frame ?: return@detectTapGestures
-                            val (fx, fy) = fitFraction(p, box, f.width, f.height) ?: return@detectTapGestures
-                            scope.launch {
-                                val m = api.postMsg("/tap", JSONObject().put("fx", fx.toDouble()).put("fy", fy.toDouble()))
-                                if (!m.startsWith("Tapped")) toast(m)
-                            }
-                        }
-                    }
-                    .pointerInput(touch, frame?.width) {
-                        if (!touch) return@pointerInput
-                        var last = 0L
-                        var pos = androidx.compose.ui.geometry.Offset.Zero
-                        fun send(action: String) {
-                            val f = frame ?: return
-                            val (fx, fy) = fitFraction(pos, box, f.width, f.height, clamp = true) ?: return
-                            scope.launch {
-                                val m = api.postMsg("/mouse", JSONObject().put("action", action).put("fx", fx.toDouble()).put("fy", fy.toDouble()))
-                                if (action == "down" && m != "ok") toast(m)
-                            }
-                        }
-                        detectDragGestures(
-                            onDragStart = { pos = it; send("down") },
-                            onDrag = { ch, d ->
-                                ch.consume(); pos += d
-                                val now = System.currentTimeMillis()
-                                if (now - last > 30) { last = now; send("move") }
-                            },
-                            onDragEnd = { send("up") },
-                            onDragCancel = { send("up") },
-                        )
-                    },
-                contentAlignment = Alignment.Center,
-            ) {
-                if (frame != null) Image(frame, "Game", Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
-                if (!stream.live) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        if (helperUp != false && prefs.isSet) CircularProgressIndicator(Modifier.size(28.dp), strokeWidth = 3.dp)
-                        Spacer(Modifier.height(10.dp))
-                        Text(pillText, color = Color.White.copy(alpha = 0.8f), fontSize = 14.sp)
-                        if (helperUp == true && !afUp) {
-                            Spacer(Modifier.height(10.dp))
-                            ActionButton("Open AutoFarmers", Icons.Rounded.PowerSettingsNew) {
-                                scope.launch { toast(api.postMsg("/launch", JSONObject(), helper = true)) }
-                            }
-                        }
-                    }
+            if (status.helperUp == true && !status.afUp) {
+                ActionButton("Open AutoFarmers", Icons.Rounded.PowerSettingsNew) {
+                    scope.launch { toast(api.postMsg("/launch", JSONObject(), helper = true)) }
                 }
             }
-
             Spacer(Modifier.height(16.dp))
             Text("Farm", color = Muted, fontSize = 13.sp)
             Spacer(Modifier.height(6.dp))
@@ -205,11 +126,10 @@ fun BotScreen(prefs: Prefs, api: Api, active: Boolean, toast: (String) -> Unit) 
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 ActionButton("Status", Icons.Rounded.Info) { run("!status", long = true) }
                 ActionButton("Logs", Icons.AutoMirrored.Rounded.Article) { sheet = "logs" }
-                ActionButton("Keyboard", Icons.Rounded.Keyboard) { keyboard = !keyboard }
                 ActionButton("Update & restart", Icons.Rounded.Sync) {
                     confirm = "Sync from GitHub, restart AutoFarmers and resume the same farmer?" to { run("!update") }
                 }
-                ActionButton("Refresh", Icons.Rounded.Refresh) { info = null; helperUp = null }
+                ActionButton("Refresh", Icons.Rounded.Refresh) { status.poke++ }
             }
 
             info?.optString("rewards")?.takeIf { it.isNotBlank() }?.let {
@@ -233,14 +153,6 @@ fun BotScreen(prefs: Prefs, api: Api, active: Boolean, toast: (String) -> Unit) 
                     Text(reply ?: "", fontFamily = FontFamily.Monospace, fontSize = 13.sp, modifier = Modifier.padding(14.dp, 0.dp, 14.dp, 14.dp))
                 }
             }
-        }
-        AnimatedVisibility(keyboard) {
-            LiveKeyboard(
-                onText = { t -> scope.launch { api.postMsg("/key", JSONObject().put("text", t)).let { if (it != "Typed." && !it.startsWith("Typed")) toast(it) } } },
-                onKey = { k, _ -> scope.launch { api.postMsg("/key", JSONObject().put("key", k)) } },
-                keys = listOf("Esc" to "esc", "Tab" to "tab", "Enter" to "enter"),
-                modifiers = false,
-            )
         }
     }
 

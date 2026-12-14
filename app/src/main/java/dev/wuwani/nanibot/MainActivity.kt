@@ -12,7 +12,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Laptop
 import androidx.compose.material.icons.rounded.Settings
-import androidx.compose.material.icons.rounded.SportsEsports
+import androidx.compose.material.icons.rounded.LiveTv
+import androidx.compose.material.icons.rounded.SmartToy
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
@@ -51,7 +52,7 @@ class MainActivity : ComponentActivity() {
 
 @androidx.compose.runtime.Composable
 fun App(prefs: Prefs, api: Api) {
-    var tab by rememberSaveable { mutableIntStateOf(if (prefs.isSet) 0 else 2) }
+    var tab by rememberSaveable { mutableIntStateOf(if (prefs.isSet) 0 else 3) }
     var version by remember { mutableIntStateOf(0) }  // bumps after Save so the streams reconnect
     var resumed by remember { mutableStateOf(true) }
     val snack = remember { SnackbarHostState() }
@@ -73,8 +74,8 @@ fun App(prefs: Prefs, api: Api) {
         snackbarHost = { SnackbarHost(snack) },
         bottomBar = {
             NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainer) {
-                listOf(Triple("Bot", Icons.Rounded.SportsEsports, 0), Triple("Laptop", Icons.Rounded.Laptop, 1),
-                    Triple("Settings", Icons.Rounded.Settings, 2)).forEach { (label, icon, i) ->
+                listOf(Triple("Live", Icons.Rounded.LiveTv, 0), Triple("Bot", Icons.Rounded.SmartToy, 1),
+                    Triple("Laptop", Icons.Rounded.Laptop, 2), Triple("Settings", Icons.Rounded.Settings, 3)).forEach { (label, icon, i) ->
                     NavigationBarItem(selected = tab == i, onClick = { tab = i }, icon = { Icon(icon, label) }, label = { Text(label) })
                 }
             }
@@ -83,8 +84,9 @@ fun App(prefs: Prefs, api: Api) {
         Box(Modifier.fillMaxSize().padding(pad)) {
             Crossfade(targetState = tab to version, label = "tab") { (t, _) ->
                 when (t) {
-                    0 -> BotScreen(prefs, api, active = resumed, toast = toast)
-                    1 -> LaptopScreen(prefs, api, active = resumed, toast = toast)
+                    0 -> LiveScreen(prefs, api, active = resumed, toast = toast)
+                    1 -> BotScreen(prefs, api, active = resumed, toast = toast)
+                    2 -> LaptopScreen(prefs, api, active = resumed, toast = toast)
                     else -> SettingsScreen(prefs, api, onSaved = { version++; tab = 0 }, toast = toast)
                 }
             }
