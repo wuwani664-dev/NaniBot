@@ -50,7 +50,7 @@ fun LiveScreen(prefs: Prefs, api: Api, active: Boolean, toast: (String) -> Unit)
     val scope = rememberCoroutineScope()
     val stream = rememberStream(if (prefs.isSet) prefs.base() + "/stream" else null, prefs.key, active)
     val status = rememberBotStatus(prefs, api, active)
-    var touch by remember { mutableStateOf(true) }
+    var touch by remember { mutableStateOf(false) }
     var keyboard by remember { mutableStateOf(false) }
     var box by remember { mutableStateOf(IntSize.Zero) }
     val frame = stream.frame
