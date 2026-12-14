@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Bold "N" with a small live dot -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#7C5CFF"
+        android:pathData="M36,74 L36,34 L46,34 L64,58 L64,34 L72,34 L72,74 L62,74 L44,50 L44,74 Z" />
+    <path android:fillColor="#3DDC84"
+        android:pathData="M72,26 m-5,0 a5,5 0,1 0,10 0 a5,5 0,1 0,-10 0" />
+</vector>
