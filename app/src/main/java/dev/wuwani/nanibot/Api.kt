@@ -53,3 +53,19 @@ class Api(private val prefs: Prefs) {
     fun tryPost(path: String, data: JSONObject, helper: Boolean = false, timeoutMs: Int = 8000): Result =
         try { post(path, data, helper, timeoutMs) } catch (e: Exception) { Result(0, ByteArray(0)) }
 }
+
+/** Coroutine helpers: run on the IO thread, never throw, give back the reply text. */
+suspend fun Api.postMsg(path: String, data: JSONObject, helper: Boolean = false, timeoutMs: Int = 8000): String =
+    kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+        val r = tryPost(path, data, helper, timeoutMs)
+        when {
+            r.code == 0 -> "Couldn't reach the laptop."
+            r.code == 403 -> "Wrong key - check Settings."
+            else -> r.json().optString("msg", "Error ${r.code}")
+        }
+    }
+
+suspend fun Api.getJson(path: String, helper: Boolean = false, timeoutMs: Int = 5000): Api.Result =
+    kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { tryGet(path, helper, timeoutMs) }
+
+suspend fun Api.cmd(text: String): String = postMsg("/cmd", JSONObject().put("text", text), timeoutMs = 25000)

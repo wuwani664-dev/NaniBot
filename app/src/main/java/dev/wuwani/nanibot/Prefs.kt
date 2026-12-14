@@ -18,6 +18,16 @@ class Prefs(ctx: Context) {
     var key: String
         get() = sp.getString("key", "") ?: ""
         set(v) = sp.edit().putString("key", v.trim()).apply()
+    var laptopQuality: Int  // 0 = fast, 1 = HD
+        get() = sp.getInt("laptopQuality", 1)
+        set(v) = sp.edit().putInt("laptopQuality", v).apply()
+    var demons: String
+        get() = sp.getString("demons", "indura") ?: "indura"
+        set(v) = sp.edit().putString("demons", v).apply()
+    var demonDiff: String
+        get() = sp.getString("demonDiff", "chaos") ?: "chaos"
+        set(v) = sp.edit().putString("demonDiff", v).apply()
 
     val isSet: Boolean get() = host.isNotEmpty() && key.isNotEmpty()
+    fun base(helper: Boolean = false) = "http://$host:${if (helper) helperPort else port}"
 }
