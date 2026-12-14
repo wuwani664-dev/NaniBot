@@ -92,27 +92,85 @@ class MainActivity : Activity() {
         running = false
     }
 
-    // ── live view ──
+    // ── live view: one continuous MJPEG stream (/stream), as many pictures a second as the laptop sends ──
     private fun frameLoop() {
         var fails = 0
         while (running) {
-            val t0 = System.currentTimeMillis()
-            val r = api.tryGet("/frame", timeoutMs = 4000)
-            val bmp: Bitmap? = if (r.ok) BitmapFactory.decodeByteArray(r.body, 0, r.body.size) else null
-            if (bmp != null) {
-                fails = 0
-                frameW = bmp.width; frameH = bmp.height
-                runOnUiThread {
-                    live.setImageBitmap(bmp)
-                    openAf.visibility = View.GONE
-                    if (!status.text.startsWith("🟢")) status.text = "🟢 Live"
+            var code = 0
+            var got = false
+            try {
+                val c = java.net.URL("http://${prefs.host}:${prefs.port}/stream").openConnection() as java.net.HttpURLConnection
+                c.connectTimeout = 4000
+                c.readTimeout = 5000
+                c.setRequestProperty("X-Key", prefs.key)
+                code = c.responseCode
+                if (code == 200) {
+                    val input = java.io.BufferedInputStream(c.inputStream, 1 shl 16)
+                    val opts = BitmapFactory.Options().apply { inMutable = true }
+                    var frames = 0
+                    var since = System.currentTimeMillis()
+                    while (running) {
+                        val len = readPartLength(input) ?: break
+                        val buf = ByteArray(len)
+                        var off = 0
+                        while (off < len) {
+                            val n = input.read(buf, off, len - off)
+                            if (n < 0) break
+                            off += n
+                        }
+                        if (off < len) break
+                        val bmp = BitmapFactory.decodeByteArray(buf, 0, len, opts) ?: continue
+                        got = true; fails = 0
+                        frameW = bmp.width; frameH = bmp.height
+                        frames++
+                        val now = System.currentTimeMillis()
+                        val fpsText = if (now - since >= 1000) {
+                            val t = "🟢 Live · ${frames * 1000 / (now - since)} fps"
+                            frames = 0; since = now; t
+                        } else null
+                        runOnUiThread {
+                            live.setImageBitmap(bmp)
+                            openAf.visibility = View.GONE
+                            if (fpsText != null) status.text = fpsText
+                            else if (!status.text.startsWith("🟢")) status.text = "🟢 Live"
+                        }
+                    }
                 }
-                val wait = 100 - (System.currentTimeMillis() - t0)  // up to ~10 pictures a second
-                if (wait > 0) Thread.sleep(wait)
-            } else {
+                c.disconnect()
+            } catch (e: Exception) {
+                // dropped: reconnect below
+            }
+            if (!running) break
+            if (!got) {
                 fails++
-                if (fails == 1 || fails % 5 == 0) checkLaptop(r.code)
+                if (fails == 1 || fails % 5 == 0) checkLaptop(if (code == 200) 503 else code)
                 Thread.sleep(1500)
+            }
+        }
+    }
+
+    /** Reads one part's headers ("--frame", "Content-Type", "Content-Length: N", blank line); returns N. */
+    private fun readPartLength(input: java.io.InputStream): Int? {
+        var length: Int? = null
+        var seenHeader = false
+        val line = StringBuilder()
+        while (true) {
+            val b = input.read()
+            if (b < 0) return null
+            if (b == '\n'.code) {
+                val text = line.toString().trim()
+                line.setLength(0)
+                if (text.isEmpty()) {
+                    if (seenHeader && length != null) return length
+                    continue
+                }
+                seenHeader = true
+                if (text.startsWith("Content-Length:", ignoreCase = true)) {
+                    length = text.substringAfter(":").trim().toIntOrNull()
+                }
+            } else if (b != '\r'.code) {
+                line.append(b.toChar())
+                if (line.length > 200) line.setLength(0)
             }
         }
     }
