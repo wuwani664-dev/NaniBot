@@ -24,6 +24,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Article
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.CloudUpload
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Keyboard
 import androidx.compose.material.icons.rounded.Pause
@@ -76,6 +77,16 @@ fun BotScreen(prefs: Prefs, api: Api, active: Boolean, toast: (String) -> Unit) 
     var reply by remember { mutableStateOf<String?>(null) }
     var sheet by remember { mutableStateOf("") }  // "", "farmers", "demons", "logs"
     var confirm by remember { mutableStateOf<Pair<String, () -> Unit>?>(null) }
+    var job by remember { mutableStateOf<JSONObject?>(null) }
+    var jobPoke by remember { mutableStateOf(0) }
+    val jobRunning = job?.optBoolean("running") == true
+    LaunchedEffect(active, jobPoke) {  // how the last sync / friend push went (fast while one runs)
+        while (active && prefs.isSet) {
+            val r = api.getJson("/job", helper = true, timeoutMs = 4000)
+            if (r.ok) job = r.json()
+            delay(if (job?.optBoolean("running") == true) 1500 else 8000)
+        }
+    }
 
     fun run(text: String, long: Boolean = false) = scope.launch {
         val msg = api.cmd(text)
@@ -144,6 +155,40 @@ fun BotScreen(prefs: Prefs, api: Api, active: Boolean, toast: (String) -> Unit) 
                     ActionButton("Open AutoFarmers", Icons.Rounded.PowerSettingsNew, enabled = status.helperUp == true) { helper("/launch") }
                     ActionButton("Force restart", Icons.Rounded.RestartAlt, enabled = status.helperUp == true) {
                         confirm = "Close any frozen AutoFarmers and open it again?" to { helper("/restart") }
+                    }
+                }
+            }
+
+            Spacer(Modifier.height(14.dp))
+            Text("GitHub", color = Muted, fontSize = 13.sp)
+            Spacer(Modifier.height(6.dp))
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                ActionButton("Sync laptop ↔ PC", Icons.Rounded.Sync, enabled = !jobRunning) {
+                    if (status.afUp) confirm = "Sync now? AutoFarmers restarts and resumes the same farmer." to { run("!update") }
+                    else confirm = "Run sync.bat on the laptop?" to {
+                        scope.launch { toast(api.postMsg("/job/sync", JSONObject(), helper = true)); jobPoke++ }
+                    }
+                }
+                ActionButton("Push friend version", Icons.Rounded.CloudUpload, enabled = !jobRunning) {
+                    confirm = "Sync, then push the friend version to clanker main and make a release?" to {
+                        scope.launch { toast(api.postMsg("/job/friend", JSONObject(), helper = true)); jobPoke++ }
+                    }
+                }
+            }
+            job?.let { j ->
+                if (j.optString("name").isNotBlank()) {
+                    Spacer(Modifier.height(10.dp))
+                    Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp),
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)) {
+                        Column(Modifier.padding(14.dp)) {
+                            val ok = if (j.isNull("ok")) null else j.optBoolean("ok")
+                            StatusPill(
+                                when { j.optBoolean("running") -> "Running ${j.optString("name")}…"; ok == true -> "${j.optString("name")} done"; else -> "${j.optString("name")} failed" },
+                                when { j.optBoolean("running") -> Accent; ok == true -> Good; else -> Bad })
+                            Spacer(Modifier.height(8.dp))
+                            Text(j.optString("output").trim().lines().takeLast(8).joinToString("\n"),
+                                fontFamily = FontFamily.Monospace, fontSize = 12.sp)
+                        }
                     }
                 }
             }
