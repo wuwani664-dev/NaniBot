@@ -18,6 +18,7 @@ import java.io.BufferedInputStream
 import java.io.InputStream
 import java.net.HttpURLConnection
 import java.net.URL
+import java.util.concurrent.atomic.AtomicReference
 
 /** Live MJPEG picture: frame, real fps, and the HTTP code of the last failed try (0 = unreachable). */
 class StreamState {
@@ -43,29 +44,51 @@ fun rememberStream(url: String?, key: String, enabled: Boolean = true): StreamSt
                     c.setRequestProperty("X-Key", key)
                     code = c.responseCode
                     if (code == 200) {
+                        // Reader drains the connection as fast as frames arrive; the decoder only ever shows the
+                        // newest one. So a slow phone skips frames instead of falling seconds behind the game.
                         val input = BufferedInputStream(c.inputStream, 1 shl 16)
-                        var frames = 0
-                        var since = System.currentTimeMillis()
-                        while (isActive) {
-                            val len = readPartLength(input) ?: break
-                            val buf = ByteArray(len)
-                            var off = 0
-                            while (off < len) {
-                                val n = input.read(buf, off, len - off)
-                                if (n < 0) break
-                                off += n
+                        val latest = AtomicReference<ByteArray?>(null)
+                        val lock = Object()
+                        val open = java.util.concurrent.atomic.AtomicBoolean(true)
+                        val decoder = Thread {
+                            var frames = 0
+                            var since = System.currentTimeMillis()
+                            while (open.get()) {
+                                val buf = latest.getAndSet(null)
+                                if (buf == null) {
+                                    synchronized(lock) { if (open.get() && latest.get() == null) lock.wait(200) }
+                                    continue
+                                }
+                                val bmp = BitmapFactory.decodeByteArray(buf, 0, buf.size) ?: continue
+                                st.frame = bmp.asImageBitmap()
+                                st.live = true
+                                st.failCode = -1
+                                frames++
+                                val now = System.currentTimeMillis()
+                                if (now - since >= 1000) {
+                                    st.fps = (frames * 1000 / (now - since)).toInt()
+                                    frames = 0; since = now
+                                }
                             }
-                            if (off < len) break
-                            val bmp = BitmapFactory.decodeByteArray(buf, 0, len) ?: continue
-                            st.frame = bmp.asImageBitmap()
-                            st.live = true
-                            st.failCode = -1
-                            frames++
-                            val now = System.currentTimeMillis()
-                            if (now - since >= 1000) {
-                                st.fps = (frames * 1000 / (now - since)).toInt()
-                                frames = 0; since = now
+                        }.apply { isDaemon = true; start() }
+                        try {
+                            while (isActive) {
+                                val len = readPartLength(input) ?: break
+                                val buf = ByteArray(len)
+                                var off = 0
+                                while (off < len) {
+                                    val n = input.read(buf, off, len - off)
+                                    if (n < 0) break
+                                    off += n
+                                }
+                                if (off < len) break
+                                latest.set(buf)  // an older, not yet shown frame is simply dropped
+                                synchronized(lock) { lock.notify() }
                             }
+                        } finally {
+                            open.set(false)
+                            synchronized(lock) { lock.notify() }
+                            decoder.join(500)
                         }
                     }
                     c.disconnect()
