@@ -110,6 +110,7 @@ fun BotScreen(prefs: Prefs, api: Api, active: Boolean, toast: (String) -> Unit) 
             Text("Bot", fontSize = 28.sp, style = MaterialTheme.typography.headlineMedium)
             Spacer(Modifier.height(8.dp))
             StatusPill(pillText, pillColor)
+            info?.optJSONObject("ram")?.let { RamCard(it) }
             Spacer(Modifier.height(12.dp))
 
             Spacer(Modifier.height(16.dp))
@@ -239,4 +240,47 @@ fun InfoCard(title: String, body: String) {
             Text(body, fontSize = 14.sp)
         }
     }
+}
+
+/** 7DS memory (with the auto-restart limit) and the laptop's memory. */
+@Composable
+fun RamCard(ram: JSONObject) {
+    val game = ram.optDouble("game_gb", 0.0)
+    val limit = ram.optDouble("limit_gb", 0.0)
+    val used = ram.optDouble("laptop_used_gb", 0.0)
+    val total = ram.optDouble("laptop_total_gb", 0.0)
+    Spacer(Modifier.height(12.dp))
+    Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)) {
+        Column(Modifier.padding(14.dp)) {
+            Text("Memory", color = Muted, fontSize = 13.sp)
+            Spacer(Modifier.height(8.dp))
+            if (game > 0) {
+                val frac = if (limit > 0) (game / limit).toFloat().coerceIn(0f, 1f) else 0f
+                RamRow("7DS", "%.1f GB".format(game) + if (limit > 0) " / %.1f GB limit".format(limit) else "",
+                    frac, if (frac > 0.9f) Bad else if (frac > 0.75f) Warn else Good)
+            } else {
+                Text("7DS isn't running", fontSize = 14.sp)
+            }
+            if (total > 0) {
+                Spacer(Modifier.height(10.dp))
+                val frac = (used / total).toFloat().coerceIn(0f, 1f)
+                RamRow("Laptop", "%.1f / %.1f GB".format(used, total), frac,
+                    if (frac > 0.9f) Bad else if (frac > 0.8f) Warn else Accent)
+            }
+        }
+    }
+}
+
+@Composable
+private fun RamRow(label: String, value: String, frac: Float, color: androidx.compose.ui.graphics.Color) {
+    Row {
+        Text(label, fontSize = 14.sp, modifier = Modifier.weight(1f))
+        Text(value, fontSize = 14.sp, color = Muted)
+    }
+    Spacer(Modifier.height(6.dp))
+    androidx.compose.material3.LinearProgressIndicator(
+        progress = { frac }, color = color, trackColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+        modifier = Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(3.dp)),
+    )
 }
