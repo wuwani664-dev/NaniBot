@@ -146,6 +146,9 @@ fun BotScreen(prefs: Prefs, api: Api, active: Boolean, toast: (String) -> Unit) 
                 fun helper(path: String) = scope.launch {
                     toast(api.postMsg(path, JSONObject(), helper = true, timeoutMs = 60000)); status.poke++
                 }
+                ActionButton("Restart helper", Icons.Rounded.Refresh, enabled = status.helperUp == true) {
+                    confirm = "Restart the laptop helper (loads its newest code, no admin prompt)?" to { helper("/restart_helper") }
+                }
                 ActionButton("Restart 7DS", Icons.Rounded.SportsEsports, enabled = status.helperUp == true && !jobRunning) {
                     confirm = "Close 7DS and open it again? A running farmer logs back in and carries on." to {
                         scope.launch { toast(api.postMsg("/restart_game", JSONObject(), helper = true)); jobPoke++ }
