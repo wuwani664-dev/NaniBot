@@ -176,7 +176,6 @@ fun FarmersSheet(api: Api, onStart: (String) -> Unit, onClose: () -> Unit) {
     }
 }
 
-private val REPEAT = Regex("""  \(x\d+\)$""")
 private val DEMONS = listOf("indura", "og", "bell", "red", "gray", "crimson")
 private val DIFFS = listOf("extreme", "hell", "chaos")
 
@@ -218,6 +217,7 @@ fun DemonsSheet(prefs: Prefs, onStart: (String) -> Unit, onClose: () -> Unit) {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun LogsSheet(api: Api, onCommand: (String) -> Unit, onClose: () -> Unit) {
+    // key = the line's stable id (the server keeps it while a repeat counter goes up), second = its text
     val lines = remember { mutableStateListOf<Pair<Int, String>>() }
     val list = rememberLazyListState()
     var follow by remember { mutableStateOf(true) }
@@ -236,9 +236,10 @@ fun LogsSheet(api: Api, onCommand: (String) -> Unit, onClose: () -> Unit) {
                 for (i in 0 until rows.length()) {
                     val row = rows.getJSONArray(i)
                     val id = row.getInt(0); val text = row.getString(1)
-                    // a repeated line comes back with a new id and "(xN)": it replaces the last line
-                    if (!full && lines.isNotEmpty() && REPEAT.containsMatchIn(text)) lines[lines.size - 1] = id to text
-                    else lines.add(id to text)
+                    val key = row.optInt(2, id)  // older laptops send no key: then every row is new
+                    val at = if (full) -1 else lines.indexOfFirst { it.first == key }
+                    if (at >= 0) lines[at] = key to text   // same line, counter went up
+                    else lines.add(key to text)
                 }
                 if (lines.size > 600) lines.removeRange(0, lines.size - 600)
                 last = j.optInt("last", last)
