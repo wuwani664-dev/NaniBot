@@ -24,6 +24,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Article
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.SportsEsports
 import androidx.compose.material.icons.rounded.CloudUpload
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Keyboard
@@ -139,11 +140,16 @@ fun BotScreen(prefs: Prefs, api: Api, active: Boolean, toast: (String) -> Unit) 
                 ActionButton("Refresh", Icons.Rounded.Refresh) { status.poke++ }
             }
             Spacer(Modifier.height(14.dp))
-            Text("AutoFarmers app", color = Muted, fontSize = 13.sp)
+            Text("Game & AutoFarmers", color = Muted, fontSize = 13.sp)
             Spacer(Modifier.height(6.dp))
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 fun helper(path: String) = scope.launch {
                     toast(api.postMsg(path, JSONObject(), helper = true, timeoutMs = 60000)); status.poke++
+                }
+                ActionButton("Restart 7DS", Icons.Rounded.SportsEsports, enabled = status.helperUp == true && !jobRunning) {
+                    confirm = "Close 7DS and open it again? A running farmer logs back in and carries on." to {
+                        scope.launch { toast(api.postMsg("/restart_game", JSONObject(), helper = true)); jobPoke++ }
+                    }
                 }
                 if (status.afUp) {
                     ActionButton("Restart AutoFarmers", Icons.Rounded.RestartAlt) {
