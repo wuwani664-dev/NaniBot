@@ -112,6 +112,7 @@ fun BotScreen(prefs: Prefs, api: Api, active: Boolean, toast: (String) -> Unit) 
             Spacer(Modifier.height(8.dp))
             StatusPill(pillText, pillColor)
             info?.optJSONObject("ram")?.let { RamCard(it) }
+            info?.optJSONObject("session")?.let { SessionCard(it) }
             Spacer(Modifier.height(12.dp))
 
             Spacer(Modifier.height(16.dp))
@@ -292,4 +293,56 @@ private fun RamRow(label: String, value: String, frac: Float, color: androidx.co
         progress = { frac }, color = color, trackColor = MaterialTheme.colorScheme.surfaceContainerHigh,
         modifier = Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(3.dp)),
     )
+}
+
+/** The running farmer's session: uptime, clears, wins / losses, last clear (same numbers as the GUI). */
+@Composable
+fun SessionCard(st: JSONObject) {
+    val up = st.optLong("uptime_s", 0)
+    val clears = st.optInt("clears", 0)
+    val max = if (st.isNull("max_clears")) null else st.optInt("max_clears")
+    val wins = st.optInt("wins", 0)
+    val losses = st.optInt("losses", 0)
+    val total = wins + losses
+    val rate = if (total > 0) wins * 100 / total else 0
+    val pots = st.optInt("pots", 0)
+    val last = st.optString("last_clear")
+    Spacer(Modifier.height(12.dp))
+    Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)) {
+        Column(Modifier.padding(14.dp)) {
+            Text("Session · " + st.optString("farmer"), color = Muted, fontSize = 13.sp)
+            Spacer(Modifier.height(10.dp))
+            Row {
+                StatBox("Uptime", "%d:%02d:%02d".format(up / 3600, (up % 3600) / 60, up % 60), Modifier.weight(1f))
+                StatBox("Clears", if (max != null) "$clears / $max" else "$clears", Modifier.weight(1f))
+                StatBox("Last clear", last.ifBlank { "--" }, Modifier.weight(1f))
+            }
+            Spacer(Modifier.height(10.dp))
+            Row {
+                StatBox("Wins", "$wins", Modifier.weight(1f), Good)
+                StatBox("Losses", "$losses", Modifier.weight(1f), if (losses > 0) Bad else null)
+                StatBox("Win rate", if (total > 0) "$rate%" else "--", Modifier.weight(1f))
+            }
+            if (total > 0) {
+                Spacer(Modifier.height(8.dp))
+                androidx.compose.material3.LinearProgressIndicator(
+                    progress = { rate / 100f }, color = Good, trackColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    modifier = Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(3.dp)),
+                )
+            }
+            if (pots > 0) {
+                Spacer(Modifier.height(8.dp))
+                Text("Stamina pots used: $pots", fontSize = 13.sp, color = Muted)
+            }
+        }
+    }
+}
+
+@Composable
+private fun StatBox(label: String, value: String, modifier: Modifier, color: androidx.compose.ui.graphics.Color? = null) {
+    Column(modifier) {
+        Text(label, fontSize = 12.sp, color = Muted)
+        Text(value, fontSize = 17.sp, color = color ?: MaterialTheme.colorScheme.onSurface)
+    }
 }
