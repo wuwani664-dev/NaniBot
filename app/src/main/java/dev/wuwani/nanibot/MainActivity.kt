@@ -47,7 +47,19 @@ class MainActivity : ComponentActivity() {
         BuildConfigLite.version = try { packageManager.getPackageInfo(packageName, 0).versionName ?: "" } catch (e: Exception) { "" }
         val prefs = Prefs(this)
         val api = Api(prefs)
+        // Status in the notification bar: Android 13+ asks once for permission to show notifications
+        val ask = registerForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) {
+            StatusService.sync(this)
+        }
+        if (prefs.statusNotif && !StatusService.canNotify(this) && android.os.Build.VERSION.SDK_INT >= 33) {
+            ask.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+        }
         setContent { NaniTheme { App(prefs, api) } }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        StatusService.sync(this)
     }
 }
 

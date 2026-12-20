@@ -88,6 +88,25 @@ fun SettingsScreen(prefs: Prefs, api: Api, onSaved: () -> Unit, toast: (String) 
             StatusPill(t.lineSequence().first(), c)
             if ('\n' in t) { Spacer(Modifier.height(8.dp)); Text(t.substringAfter('\n'), fontSize = 14.sp) }
         }
+        Spacer(Modifier.height(24.dp))
+        val ctx = androidx.compose.ui.platform.LocalContext.current
+        var notif by remember { mutableStateOf(prefs.statusNotif) }
+        val ask = androidx.activity.compose.rememberLauncherForActivityResult(
+            androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) { granted ->
+            if (!granted) toast("Allow notifications for NaniBot in Android settings to see the status.")
+            StatusService.sync(ctx)
+        }
+        Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text("Status in notification bar")
+                Text("What it's farming, won / lost, time, with Pause and Stop", color = Muted, fontSize = 13.sp)
+            }
+            androidx.compose.material3.Switch(checked = notif, onCheckedChange = { on ->
+                notif = on; prefs.statusNotif = on
+                if (on && !StatusService.canNotify(ctx) && android.os.Build.VERSION.SDK_INT >= 33) ask.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+                else StatusService.sync(ctx)
+            })
+        }
         Spacer(Modifier.height(28.dp))
         Text("NaniBot ${BuildConfigLite.version}", color = Muted, fontSize = 12.sp)
     }

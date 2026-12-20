@@ -28,6 +28,10 @@ class Prefs(ctx: Context) {
         get() = sp.getString("demonDiff", "chaos") ?: "chaos"
         set(v) = sp.edit().putString("demonDiff", v).apply()
 
+    var statusNotif: Boolean  // farming status in the notification bar
+        get() = sp.getBoolean("statusNotif", true)
+        set(v) = sp.edit().putBoolean("statusNotif", v).apply()
+
     val isSet: Boolean get() = host.isNotEmpty() && key.isNotEmpty()
     fun base(helper: Boolean = false) = "http://$host:${if (helper) helperPort else port}"
 }
