@@ -106,9 +106,9 @@ class ShotsTest {
             step("page") { rule.onNodeWithText("Demons Join").performClick(); settle()
                 rule.onNodeWithText("Do dailies").performScrollTo(); shot("$id-8page"); desc("Back") }
             step("activity") { rule.onAllNodesWithText("Demon farmer").onFirst().performClick(); settle()
-                rule.onNodeWithText("AVERAGE RUN").performScrollTo(); shot("$id-9activity") }
-            step("bot") { tab("Bot"); shot("$id-abot"); rule.onAllNodesWithText("STOP").onFirst().performScrollTo().performClick(); shot("$id-bstop"); rule.onNodeWithText("Cancel").performClick(); settle() }
-            step("pin") { rule.onNodeWithText("Unlock owner tools").performScrollTo().performClick(); shot("$id-cpin") }
+                rule.onNodeWithText("AVERAGE RUN").performScrollTo(); settle(); shot("$id-9activity") }
+            step("bot") { tab("Bot"); shot("$id-abot"); rule.onAllNodesWithText("STOP").onFirst().also { it.performScrollTo(); settle() }.performClick(); shot("$id-bstop"); rule.onNodeWithText("Cancel").performClick(); settle() }
+            step("pin") { rule.onNodeWithText("Unlock owner tools").also { it.performScrollTo(); settle() }.performClick(); shot("$id-cpin") }
         }
     }
 
