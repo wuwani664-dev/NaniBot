@@ -1,18 +1,14 @@
 package dev.wuwani.nanibot
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.gestures.detectDragGestures
-import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -23,26 +19,21 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Article
 import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.SportsEsports
 import androidx.compose.material.icons.rounded.CloudUpload
 import androidx.compose.material.icons.rounded.Info
-import androidx.compose.material.icons.rounded.Keyboard
+import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.PowerSettingsNew
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.RestartAlt
+import androidx.compose.material.icons.rounded.SportsEsports
 import androidx.compose.material.icons.rounded.Stop
-import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Sync
-import androidx.compose.material.icons.rounded.TouchApp
 import androidx.compose.material.icons.rounded.Whatshot
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -55,12 +46,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
@@ -111,26 +96,29 @@ fun BotScreen(prefs: Prefs, api: Api, active: Boolean, toast: (String) -> Unit) 
             NeonTitle("Bot")
             Spacer(Modifier.height(8.dp))
             StatusPill(pillText, pillColor)
-            info?.optJSONObject("ram")?.let { RamCard(it) }
-            info?.optJSONObject("session")?.let { SessionCard(it) }
-            Spacer(Modifier.height(12.dp))
+            info?.let { Hud(it.optJSONObject("session"), it.optJSONObject("ram")) }
 
-            Spacer(Modifier.height(16.dp))
-            Text("Farm", color = Muted, fontSize = 15.sp)
+            Spacer(Modifier.height(20.dp))
+            SectionLabel("Farm")
             Spacer(Modifier.height(6.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                ActionButton(if (paused) "Resume" else "Pause", if (paused) Icons.Rounded.PlayArrow else Icons.Rounded.Pause,
+                    modifier = Modifier.weight(1f).height(48.dp)) {
+                    run(if (paused) "!resume" else "!pause")
+                }
+                NeonButton("Stop", Bad, onClick = { confirm = "Stop the farmer?" to { run("!stop") } },
+                    modifier = Modifier.weight(1f), icon = Icons.Rounded.Stop, glowing = running.isNotEmpty())
+            }
+            Spacer(Modifier.height(12.dp))
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 ActionButton("Farmers", Icons.Rounded.PlayArrow) { sheet = "farmers" }
                 ActionButton("Demons", Icons.Rounded.Whatshot) { sheet = "demons" }
-                ActionButton(if (paused) "Resume" else "Pause", if (paused) Icons.Rounded.PlayArrow else Icons.Rounded.Pause) {
-                    run(if (paused) "!resume" else "!pause")
-                }
-                ActionButton("Stop", Icons.Rounded.Stop, tone = Bad) { confirm = "Stop the farmer?" to { run("!stop") } }
                 ActionButton("Restart farmer", Icons.Rounded.RestartAlt) {
                     confirm = "Restart the farmer with the same options?" to { run("!restartfarmer") }
                 }
             }
             Spacer(Modifier.height(14.dp))
-            Text("Tools", color = Muted, fontSize = 15.sp)
+            SectionLabel("Tools")
             Spacer(Modifier.height(6.dp))
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 ActionButton("Status", Icons.Rounded.Info) { run("!status", long = true) }
@@ -141,7 +129,7 @@ fun BotScreen(prefs: Prefs, api: Api, active: Boolean, toast: (String) -> Unit) 
                 ActionButton("Refresh", Icons.Rounded.Refresh) { status.poke++ }
             }
             Spacer(Modifier.height(14.dp))
-            Text("Game & AutoFarmers", color = Muted, fontSize = 15.sp)
+            SectionLabel("Game & AutoFarmers")
             Spacer(Modifier.height(6.dp))
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 fun helper(path: String) = scope.launch {
@@ -172,14 +160,14 @@ fun BotScreen(prefs: Prefs, api: Api, active: Boolean, toast: (String) -> Unit) 
 
             if (status.owner && !unlocked) {
                 Spacer(Modifier.height(14.dp))
-                Text("GitHub", color = Muted, fontSize = 15.sp)
+                SectionLabel("GitHub")
                 Spacer(Modifier.height(6.dp))
                 ActionButton(if (status.ownerPinSet) "Unlock owner tools" else "Set owner PIN", Icons.Rounded.Lock) { pinDialog = true }
             }
             if (status.owner && unlocked) {
             Spacer(Modifier.height(14.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("GitHub", color = Muted, fontSize = 15.sp, modifier = Modifier.weight(1f))
+                SectionLabel("GitHub", Modifier.weight(1f))
                 androidx.compose.material3.TextButton(onClick = { prefs.ownerPin = ""; unlocked = false; toast("Owner tools locked on this phone.") }) {
                     Text("Lock", fontSize = 15.sp)
                 }
@@ -202,17 +190,13 @@ fun BotScreen(prefs: Prefs, api: Api, active: Boolean, toast: (String) -> Unit) 
             job?.let { j ->
                 if (j.optString("name").isNotBlank()) {
                     Spacer(Modifier.height(10.dp))
-                    Card(Modifier.fillMaxWidth(), shape = Sharp,
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer), border = PanelBorder) {
-                        Column(Modifier.padding(14.dp)) {
-                            val ok = if (j.isNull("ok")) null else j.optBoolean("ok")
-                            StatusPill(
-                                when { j.optBoolean("running") -> "Running ${j.optString("name")}…"; ok == true -> "${j.optString("name")} done"; else -> "${j.optString("name")} failed" },
-                                when { j.optBoolean("running") -> Accent; ok == true -> Good; else -> Bad })
-                            Spacer(Modifier.height(8.dp))
-                            Text(j.optString("output").trim().lines().takeLast(8).joinToString("\n"),
-                                fontFamily = Mono, fontSize = 12.sp)
-                        }
+                    TerminalPanel(j.optString("name")) {
+                        val ok = if (j.isNull("ok")) null else j.optBoolean("ok")
+                        StatusPill(
+                            when { j.optBoolean("running") -> "Running ${j.optString("name")}…"; ok == true -> "${j.optString("name")} done"; else -> "${j.optString("name")} failed" },
+                            when { j.optBoolean("running") -> Accent; ok == true -> Good; else -> Bad })
+                        Spacer(Modifier.height(8.dp))
+                        TerminalText(j.optString("output").trim().lines().takeLast(8).joinToString("\n"))
                     }
                 }
             }
@@ -229,13 +213,8 @@ fun BotScreen(prefs: Prefs, api: Api, active: Boolean, toast: (String) -> Unit) 
                 }
             }
             AnimatedVisibility(reply != null) {
-                Card(Modifier.fillMaxWidth().padding(top = 14.dp), shape = Sharp,
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh), border = PanelBorder) {
-                    Row(Modifier.padding(start = 14.dp, top = 6.dp, end = 4.dp)) {
-                        Text("Reply", color = Muted, fontSize = 15.sp, modifier = Modifier.weight(1f).padding(top = 10.dp))
-                        IconButton(onClick = { reply = null }) { Icon(Icons.Rounded.Close, "Close") }
-                    }
-                    Text(reply ?: "", fontFamily = Mono, fontSize = 13.sp, modifier = Modifier.padding(14.dp, 0.dp, 14.dp, 14.dp))
+                TerminalPanel("reply", Modifier.padding(top = 14.dp), onClose = { reply = null }) {
+                    TerminalText(reply ?: "", size = 13.sp)
                 }
             }
         }
@@ -298,97 +277,53 @@ fun InfoCard(title: String, body: String) {
     }
 }
 
-/** 7DS memory (with the auto-restart limit) and the laptop's memory. */
+/** HUD tiles for the running session and the game's memory, with the lesser numbers in small print below. */
 @Composable
-fun RamCard(ram: JSONObject) {
-    val game = ram.optDouble("game_gb", 0.0)
-    val limit = ram.optDouble("limit_gb", 0.0)
-    val used = ram.optDouble("laptop_used_gb", 0.0)
-    val total = ram.optDouble("laptop_total_gb", 0.0)
-    Spacer(Modifier.height(12.dp))
-    Card(Modifier.fillMaxWidth(), shape = Sharp,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer), border = PanelBorder) {
-        Column(Modifier.padding(14.dp)) {
-            Text("Memory", color = Muted, fontSize = 15.sp)
-            Spacer(Modifier.height(8.dp))
-            if (game > 0) {
-                val frac = if (limit > 0) (game / limit).toFloat().coerceIn(0f, 1f) else 0f
-                RamRow("7DS", "%.1f GB".format(game) + if (limit > 0) " / %.1f GB limit".format(limit) else "",
-                    frac, if (frac > 0.9f) Bad else if (frac > 0.75f) Warn else Good)
-            } else {
-                Text("7DS isn't running", fontSize = 16.sp)
-            }
-            if (total > 0) {
-                Spacer(Modifier.height(10.dp))
-                val frac = (used / total).toFloat().coerceIn(0f, 1f)
-                RamRow("Laptop", "%.1f / %.1f GB".format(used, total), frac,
-                    if (frac > 0.9f) Bad else if (frac > 0.8f) Warn else Accent)
-            }
+fun Hud(session: JSONObject?, ram: JSONObject?) {
+    val up = session?.optLong("uptime_s", 0) ?: 0L
+    val wins = session?.optInt("wins", 0) ?: 0
+    val losses = session?.optInt("losses", 0) ?: 0
+    val runs = wins + losses
+    val game = ram?.optDouble("game_gb", 0.0) ?: 0.0
+    val limit = ram?.optDouble("limit_gb", 0.0) ?: 0.0
+    val used = ram?.optDouble("laptop_used_gb", 0.0) ?: 0.0
+    val total = ram?.optDouble("laptop_total_gb", 0.0) ?: 0.0
+    val gameFrac = if (game > 0 && limit > 0) (game / limit).toFloat().coerceIn(0f, 1f) else 0f
+
+    if (session != null) {
+        Spacer(Modifier.height(14.dp))
+        SectionLabel("Session · " + session.optString("farmer"))
+    }
+    Spacer(Modifier.height(10.dp))
+    HudPair(
+        { HudTile("Uptime", if (session != null) "%d:%02d:%02d".format(up / 3600, (up % 3600) / 60, up % 60) else "--",
+            if (session != null) Accent else Muted, it) },
+        { HudTile("7DS RAM", if (game > 0) "%.1f GB".format(game) else if (ram != null) "OFF" else "--",
+            when { game <= 0 -> Muted; gameFrac > 0.9f -> Bad; gameFrac > 0.75f -> Warn; else -> Good }, it,
+            bar = if (limit > 0) gameFrac else null) })
+    Spacer(Modifier.height(8.dp))
+    HudPair(
+        { HudTile("Wins", if (session != null) "$wins" else "--", if (session != null) Good else Muted, it,
+            bar = if (runs > 0) wins.toFloat() / runs else 0f) },
+        { HudTile("Losses", if (session != null) "$losses" else "--", if (session != null) Bad else Muted, it,
+            bar = if (runs > 0) losses.toFloat() / runs else 0f) })
+
+    if (session == null && ram == null) return
+    Spacer(Modifier.height(8.dp))
+    Column(Modifier.fillMaxWidth().background(Surface1).border(1.dp, Line).padding(horizontal = 12.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (session != null) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            val clears = session.optInt("clears", 0)
+            SmallStat("Clears", if (session.isNull("max_clears")) "$clears" else "$clears / ${session.optInt("max_clears")}", Modifier.weight(1f))
+            SmallStat("Win rate", if (runs > 0) "${wins * 100 / runs}%" else "--", Modifier.weight(1f))
+            SmallStat("Last clear", session.optString("last_clear").ifBlank { "--" }, Modifier.weight(1f))
         }
-    }
-}
-
-@Composable
-private fun RamRow(label: String, value: String, frac: Float, color: androidx.compose.ui.graphics.Color) {
-    Row {
-        Text(label, fontSize = 16.sp, modifier = Modifier.weight(1f))
-        Text(value, fontSize = 16.sp, color = Muted)
-    }
-    Spacer(Modifier.height(6.dp))
-    androidx.compose.material3.LinearProgressIndicator(
-        progress = { frac }, color = color, trackColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-        modifier = Modifier.fillMaxWidth().height(6.dp).clip(Sharp),
-    )
-}
-
-/** The running farmer's session: uptime, clears, wins / losses, last clear (same numbers as the GUI). */
-@Composable
-fun SessionCard(st: JSONObject) {
-    val up = st.optLong("uptime_s", 0)
-    val clears = st.optInt("clears", 0)
-    val max = if (st.isNull("max_clears")) null else st.optInt("max_clears")
-    val wins = st.optInt("wins", 0)
-    val losses = st.optInt("losses", 0)
-    val total = wins + losses
-    val rate = if (total > 0) wins * 100 / total else 0
-    val pots = st.optInt("pots", 0)
-    val last = st.optString("last_clear")
-    Spacer(Modifier.height(12.dp))
-    Card(Modifier.fillMaxWidth(), shape = Sharp,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer), border = PanelBorder) {
-        Column(Modifier.padding(14.dp)) {
-            Text("Session · " + st.optString("farmer"), color = Muted, fontSize = 15.sp)
-            Spacer(Modifier.height(10.dp))
-            Row {
-                StatBox("Uptime", "%d:%02d:%02d".format(up / 3600, (up % 3600) / 60, up % 60), Modifier.weight(1f))
-                StatBox("Clears", if (max != null) "$clears / $max" else "$clears", Modifier.weight(1f))
-                StatBox("Last clear", last.ifBlank { "--" }, Modifier.weight(1f))
-            }
-            Spacer(Modifier.height(10.dp))
-            Row {
-                StatBox("Wins", "$wins", Modifier.weight(1f), Good)
-                StatBox("Losses", "$losses", Modifier.weight(1f), if (losses > 0) Bad else null)
-                StatBox("Win rate", if (total > 0) "$rate%" else "--", Modifier.weight(1f))
-            }
-            if (total > 0) {
-                Spacer(Modifier.height(8.dp))
-                androidx.compose.material3.LinearProgressIndicator(
-                    progress = { rate / 100f }, color = Good, trackColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                    modifier = Modifier.fillMaxWidth().height(6.dp).clip(Sharp),
-                )
-            }
-            if (pots > 0) {
-                Spacer(Modifier.height(8.dp))
-                Text("Stamina pots used: $pots", fontSize = 15.sp, color = Muted)
-            }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            SmallStat("Pots used", if (session != null) "${session.optInt("pots", 0)}" else "--", Modifier.weight(1f))
+            SmallStat("7DS limit", if (limit > 0) "%.1f GB".format(limit) else "--", Modifier.weight(1f))
+            val frac = if (total > 0) used / total else 0.0
+            SmallStat("Laptop RAM", if (total > 0) "%.1f/%.1f GB".format(used, total) else "--", Modifier.weight(1f),
+                if (frac > 0.9) Bad else if (frac > 0.8) Warn else Ink)
         }
-    }
-}
-
-@Composable
-private fun StatBox(label: String, value: String, modifier: Modifier, color: androidx.compose.ui.graphics.Color? = null) {
-    Column(modifier) {
-        Text(label, fontSize = 13.sp, color = Muted)
-        Text(value, fontSize = 17.sp, color = color ?: MaterialTheme.colorScheme.onSurface)
     }
 }

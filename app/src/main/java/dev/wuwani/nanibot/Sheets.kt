@@ -3,10 +3,13 @@ package dev.wuwani.nanibot
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -47,6 +50,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -102,7 +106,7 @@ fun FarmersSheet(api: Api, onStart: (String) -> Unit, onClose: () -> Unit) {
                     NeonTitle("Start a farmer", size = 18.sp)
                     for ((title, farmers) in sections!!) {
                         Spacer(Modifier.height(14.dp))
-                        Text(title, color = Muted, fontSize = 15.sp)
+                        SectionLabel(title)
                         Spacer(Modifier.height(6.dp))
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             for (farmer in farmers) {
@@ -182,14 +186,14 @@ fun DemonsSheet(prefs: Prefs, onStart: (String) -> Unit, onClose: () -> Unit) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp).navigationBarsPadding()) {
             NeonTitle("Demons", size = 18.sp)
             Spacer(Modifier.height(14.dp))
-            Text("Which demons", color = Muted, fontSize = 15.sp)
+            SectionLabel("Which demons")
             Spacer(Modifier.height(6.dp))
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 for (d in DEMONS) NeonChip(selected = d in picked, onClick = { if (d in picked) picked.remove(d) else picked.add(d) },
                     label = { Text(d) })
             }
             Spacer(Modifier.height(14.dp))
-            Text("Difficulty", color = Muted, fontSize = 15.sp)
+            SectionLabel("Difficulty")
             Spacer(Modifier.height(6.dp))
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 for (d in DIFFS) NeonChip(selected = diff == d, onClick = { diff = d }, label = { Text(d) })
@@ -251,15 +255,17 @@ fun LogsSheet(api: Api, onCommand: (String) -> Unit, onClose: () -> Unit) {
                     cm.setPrimaryClip(ClipData.newPlainText("logs", lines.joinToString("\n") { it.second }))
                 }) { Icon(Icons.Rounded.ContentCopy, "Copy") }
             }
-            LazyColumn(state = list, modifier = Modifier.weight(1f).fillMaxWidth()) {
+            LazyColumn(state = list, modifier = Modifier.weight(1f).fillMaxWidth().background(Bg).border(1.dp, LineBright),
+                contentPadding = PaddingValues(10.dp)) {
                 items(lines, key = { it.first }) {
-                    Text(it.second, fontFamily = Mono, fontSize = 11.5.sp, lineHeight = 15.sp,
-                        modifier = Modifier.padding(vertical = 1.dp))
+                    TerminalText(it.second, Modifier.padding(vertical = 1.dp), size = 11.5.sp)
                 }
             }
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 8.dp)) {
                 OutlinedTextField(value = command, onValueChange = { command = it }, singleLine = true,
-                    placeholder = { Text("Command, e.g. !status") }, shape = Sharp,
+                    placeholder = { Text("Command, e.g. !status", fontFamily = Mono, fontSize = 14.sp) }, shape = Sharp,
+                    prefix = { Text("> ", color = Magenta, fontFamily = Mono, fontSize = 14.sp) },
+                    textStyle = TextStyle(color = Ink, fontFamily = Mono, fontSize = 14.sp),
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
                     keyboardActions = KeyboardActions(onSend = { if (command.isNotBlank()) { onCommand(command.trim()); command = "" } }),
                     modifier = Modifier.weight(1f))

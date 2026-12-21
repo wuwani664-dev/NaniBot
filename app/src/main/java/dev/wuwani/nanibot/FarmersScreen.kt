@@ -2,8 +2,10 @@ package dev.wuwani.nanibot
 
 import android.graphics.BitmapFactory
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -37,14 +39,11 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -59,6 +58,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
@@ -67,13 +69,13 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import java.net.URLEncoder
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
-import java.net.URLEncoder
 
 /** Farmer pictures from the laptop, kept in memory once loaded. */
 private object FarmerImages {
@@ -234,8 +236,10 @@ fun FarmersScreen(prefs: Prefs, api: Api, active: Boolean, toast: (String) -> Un
 private fun RunningBar(api: Api, status: BotStatus, farmers: List<JSONObject>, onOpen: (String) -> Unit, onPause: () -> Unit, onStop: () -> Unit) {
     val info = status.info
     val name = status.running.firstOrNull()
+    val tone = if (name == null) LineBright else if (status.paused) Warn else Good
     Card(Modifier.fillMaxWidth().padding(top = 6.dp), shape = Sharp,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer), border = PanelBorder) {
+        colors = CardDefaults.cardColors(containerColor = Surface1),
+        border = if (name == null) PanelBorder else BorderStroke(1.dp, tone.copy(alpha = 0.55f))) {
         if (name == null) {
             Text(if (status.afUp) "Nothing is running" else "AutoFarmers isn't reachable", color = Muted,
                 modifier = Modifier.padding(horizontal = 14.dp, vertical = 14.dp))
@@ -251,20 +255,25 @@ private fun RunningBar(api: Api, status: BotStatus, farmers: List<JSONObject>, o
             else -> "$wins of ${wins + losses} won, ${minutes(up)}"
         }
         val icon = farmers.firstOrNull { it.optString("name") == name }?.optString("icon")
-        Row(Modifier.clickable { onOpen(name) }.padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.clickable { onOpen(name) }.edge(tone).padding(start = 12.dp, top = 8.dp, end = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             FarmerImage(api, icon, Modifier.size(40.dp).clip(Sharp))
             Spacer(Modifier.width(10.dp))
             Column(Modifier.weight(1f)) {
                 Text(name, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(sub, color = if (status.paused) Warn else Muted, fontSize = 15.sp)
             }
-            FilledTonalIconButton(shape = Sharp, onClick = onPause) {
-                Icon(if (status.paused) Icons.Rounded.PlayArrow else Icons.Rounded.Pause, if (status.paused) "Resume" else "Pause")
-            }
-            FilledTonalIconButton(shape = Sharp, onClick = onStop) { Icon(Icons.Rounded.Stop, "Stop") }
+            NeonIconButton(if (status.paused) Icons.Rounded.PlayArrow else Icons.Rounded.Pause, if (status.paused) "Resume" else "Pause", onClick = onPause)
+            Spacer(Modifier.width(4.dp))
+            NeonIconButton(Icons.Rounded.Stop, "Stop", tone = Bad, onClick = onStop)
+        }
+        if (wins + losses > 0) Box(Modifier.fillMaxWidth().height(3.dp).background(Bad)) {
+            Box(Modifier.fillMaxWidth(wins.toFloat() / (wins + losses)).height(3.dp).background(Good))
         }
     }
 }
+
+/** Coloured strip down the left edge. */
+private fun Modifier.edge(color: Color): Modifier = drawBehind { drawRect(color, size = Size(3.dp.toPx(), size.height)) }
 
 @Composable
 private fun FarmerList(api: Api, catalog: JSONObject, running: List<String>, onOpen: (String) -> Unit) {
@@ -283,16 +292,19 @@ private fun FarmerList(api: Api, catalog: JSONObject, running: List<String>, onO
                     .filter { query.isBlank() || it.optString("name").contains(query.trim(), ignoreCase = true) }
                 if (shown.isEmpty()) continue
                 item(key = "g_" + g.optString("title")) {
-                    Text(g.optString("title"), color = Muted, fontSize = 15.sp, modifier = Modifier.padding(top = 14.dp, bottom = 4.dp))
+                    SectionLabel(g.optString("title"), Modifier.padding(top = 16.dp, bottom = 8.dp))
                 }
                 items(shown, key = { it.optString("name") }) { f ->
                     val name = f.optString("name")
-                    Row(Modifier.fillMaxWidth().clip(Sharp).clickable { onOpen(name) }
-                        .padding(vertical = 8.dp, horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                    val on = name in running
+                    Row(Modifier.fillMaxWidth().padding(bottom = 6.dp).background(Surface1)
+                        .border(1.dp, if (on) Good.copy(alpha = 0.55f) else Line).edge(if (on) Good else LineBright)
+                        .clickable { onOpen(name) }
+                        .padding(start = 12.dp, top = 8.dp, end = 12.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                         FarmerImage(api, f.optString("icon").ifBlank { null }, Modifier.size(34.dp).clip(Sharp))
                         Spacer(Modifier.width(12.dp))
                         Text(name, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        if (name in running) Text("Running", color = Good, fontSize = 13.sp)
+                        if (on) Text("RUNNING", color = Good, fontSize = 13.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
                     }
                 }
             }
@@ -335,28 +347,26 @@ private fun FarmerPage(api: Api, f: JSONObject, status: BotStatus, toast: (Strin
     }
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-        FarmerImage(api, reqImage ?: f.optString("image").ifBlank { null }, Modifier.fillMaxWidth().aspectRatio(16f / 10f).clip(Sharp))
+        FarmerImage(api, reqImage ?: f.optString("image").ifBlank { null }, Modifier.fillMaxWidth().aspectRatio(16f / 10f).border(1.dp, LineBright))
         Spacer(Modifier.height(12.dp))
-        Text(name, fontSize = 20.sp, lineHeight = 26.sp, fontFamily = Orbitron, fontWeight = FontWeight.ExtraBold)
+        NeonTitle(name, size = 20.sp)
         Text(f.optString("group"), color = Muted, fontSize = 15.sp)
         Spacer(Modifier.height(10.dp))
         when {
-            isRunning -> Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(if (status.paused) "Paused" else "Running", color = if (status.paused) Warn else Good, fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.weight(1f))
-                ActionButton(if (status.paused) "Resume" else "Pause", if (status.paused) Icons.Rounded.PlayArrow else Icons.Rounded.Pause, onClick = onPause)
-                Spacer(Modifier.width(8.dp))
-                NeonButton("Stop", Bad, onClick = onStop, icon = Icons.Rounded.Stop)
+            isRunning -> Column {
+                StatusPill(if (status.paused) "Paused" else "Running", if (status.paused) Warn else Good)
+                Spacer(Modifier.height(10.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                    ActionButton(if (status.paused) "Resume" else "Pause", if (status.paused) Icons.Rounded.PlayArrow else Icons.Rounded.Pause,
+                        modifier = Modifier.weight(1f).height(48.dp), onClick = onPause)
+                    NeonButton("Stop", Bad, onClick = onStop, modifier = Modifier.weight(1f), icon = Icons.Rounded.Stop)
+                }
             }
             else -> NeonButton(if (other.isNotEmpty()) "Stop ${other.first()} and start this" else "Start", Good,
                 onClick = { start() }, enabled = !busy && status.afUp, modifier = Modifier.fillMaxWidth())
         }
         Spacer(Modifier.height(14.dp))
-        SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-            listOf("Setup", "Team", "Activity").forEachIndexed { i, label ->
-                SegmentedButton(selected = tab == i, onClick = { tab = i }, shape = Sharp) { Text(label) }
-            }
-        }
+        NeonTabs(listOf("Setup", "Team", "Activity"), tab) { tab = it }
         Spacer(Modifier.height(12.dp))
         when (tab) {
             0 -> SetupTab(args, values, enabled = !isRunning)
@@ -385,7 +395,7 @@ private fun SetupTab(args: List<JSONObject>, values: MutableMap<String, Any>, en
     }
     Section {
         args.forEachIndexed { i, a ->
-            if (i > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.5f))
+            if (i > 0) HorizontalDivider(color = Line)
             val key = a.optString("key")
             val label = a.optString("label")
             val choices = a.optJSONArray("choices")?.let { c -> List(c.length()) { c.getString(it) } } ?: emptyList()
@@ -443,14 +453,6 @@ private fun TeamTab(text: String) {
 }
 
 @Composable
-private fun StatRow(label: String, value: String) {
-    Row(Modifier.fillMaxWidth().padding(vertical = 10.dp)) {
-        Text(label, modifier = Modifier.weight(1f))
-        Text(value, color = Muted)
-    }
-}
-
-@Composable
 private fun ActivityTab(status: BotStatus, name: String) {
     val info = status.info
     val runs = info?.optJSONObject("runs")?.takeIf { it.optString("farmer") == name }
@@ -461,29 +463,29 @@ private fun ActivityTab(status: BotStatus, name: String) {
     }
     val items = runs?.optJSONArray("items")?.let { a -> List(a.length()) { a.getJSONObject(it) } } ?: emptyList()
     val avg = runs?.let { if (it.isNull("avg_s")) null else it.optLong("avg_s") }
-    Section {
-        StatRow("Won", "${session.optInt("wins")}")
-        HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.5f))
-        StatRow("Lost", "${session.optInt("losses")}")
-        HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.5f))
-        StatRow("Time", minutes(session.optLong("uptime_s")))
-        HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.5f))
-        StatRow("Average run", avg?.let { minutes(it) } ?: "Not yet")
-    }
+    val wins = session.optInt("wins")
+    val losses = session.optInt("losses")
+    HudPair(
+        { HudTile("Won", "$wins", Good, it) },
+        { HudTile("Lost", "$losses", Bad, it) })
+    Spacer(Modifier.height(8.dp))
+    HudPair(
+        { HudTile("Time", minutes(session.optLong("uptime_s")), Accent, it) },
+        { HudTile("Average run", avg?.let { s -> minutes(s) } ?: "Not yet", if (avg != null) Accent else Muted, it) })
     Spacer(Modifier.height(12.dp))
-    Section {
-        Text("Log", fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 8.dp, bottom = 4.dp))
-        if (items.isEmpty()) Text("On the first run", color = Muted, modifier = Modifier.padding(bottom = 8.dp))
+    TerminalPanel("log") {
+        if (items.isEmpty()) Text("On the first run", color = Muted, fontFamily = Mono, fontSize = 13.sp)
         for (r in items.asReversed().take(30)) {
             val n = r.optInt("n")
             val s = r.optLong("seconds")
-            Row(Modifier.padding(vertical = 4.dp)) {
-                Text(if (r.optBoolean("won")) "Run $n won in ${minutes(s)}" else "Run $n lost after ${minutes(s)}",
-                    color = if (r.optBoolean("won")) MaterialTheme.colorScheme.onSurface else Bad, modifier = Modifier.weight(1f))
-                Text(r.optString("at").take(5), color = Muted, fontSize = 13.sp)
+            val won = r.optBoolean("won")
+            Row(Modifier.padding(vertical = 3.dp)) {
+                Text(r.optString("at").take(5), color = Muted, fontFamily = Mono, fontSize = 13.sp)
+                Spacer(Modifier.width(10.dp))
+                Text(if (won) "Run $n won in ${minutes(s)}" else "Run $n lost after ${minutes(s)}",
+                    color = if (won) Good else Bad, fontFamily = Mono, fontSize = 13.sp, modifier = Modifier.weight(1f))
             }
         }
-        Spacer(Modifier.height(6.dp))
     }
 }
 
@@ -506,7 +508,7 @@ private fun BotSettings(api: Api, toast: (String) -> Unit) {
     Column(Modifier.verticalScroll(rememberScrollState())) {
         Section {
             list.forEachIndexed { i, s ->
-                if (i > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.5f))
+                if (i > 0) HorizontalDivider(color = Line)
                 val key = s.optString("key")
                 Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(s.optString("label"), modifier = Modifier.weight(1f))
