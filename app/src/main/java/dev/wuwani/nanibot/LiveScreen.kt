@@ -5,26 +5,17 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Keyboard
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.PowerSettingsNew
 import androidx.compose.material.icons.rounded.TouchApp
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.FilledTonalIconButton
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -40,7 +31,6 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
 import org.json.JSONObject
 
@@ -108,34 +98,22 @@ fun LiveScreen(prefs: Prefs, api: Api, active: Boolean, toast: (String) -> Unit)
             contentAlignment = Alignment.Center,
         ) {
             if (frame != null) Image(frame, "Game", Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
-            if (!stream.live) Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                if (status.helperUp != false && prefs.isSet) CircularProgressIndicator(Modifier.size(28.dp), strokeWidth = 3.dp)
-                Spacer(Modifier.height(10.dp))
-                Text(pillText, color = Color.White.copy(alpha = 0.8f), fontSize = 16.sp)
-                if (status.helperUp == true && !status.afUp) {
-                    Spacer(Modifier.height(10.dp))
+            if (!stream.live) NoSignal(pillText, busy = status.helperUp != false && prefs.isSet,
+                extra = if (status.helperUp == true && !status.afUp) ({
                     ActionButton("Open AutoFarmers", Icons.Rounded.PowerSettingsNew) {
                         scope.launch { toast(api.postMsg("/launch", JSONObject(), helper = true)) }
                     }
-                }
-            }
-            StatusPill(pillText, pillColor, Modifier.align(Alignment.TopStart).padding(10.dp))
+                }) else null)
+            StatusPill(pillText, pillColor, Modifier.align(Alignment.TopStart).padding(start = 10.dp, top = 10.dp, end = 72.dp))
 
-            Column(Modifier.align(Alignment.CenterEnd).padding(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                val plain = IconButtonDefaults.filledTonalIconButtonColors(containerColor = Color.Black.copy(alpha = 0.55f), contentColor = Color.White)
-                val on = IconButtonDefaults.filledTonalIconButtonColors(containerColor = Accent, contentColor = OnAccent)
-                FilledTonalIconButton(shape = Sharp, onClick = { touch = !touch; toast(if (touch) "Touch on" else "Touch off") },
-                    colors = if (touch) on else plain) { Icon(Icons.Rounded.TouchApp, "Touch") }
+            OverlayTools(Modifier.align(Alignment.CenterEnd)) {
+                OverlayButton(Icons.Rounded.TouchApp, "Touch", on = touch) { touch = !touch; toast(if (touch) "Touch on" else "Touch off") }
                 if (running.isNotEmpty()) {
-                    FilledTonalIconButton(shape = Sharp, onClick = {
+                    OverlayButton(if (paused) Icons.Rounded.PlayArrow else Icons.Rounded.Pause, if (paused) "Resume" else "Pause", on = paused) {
                         scope.launch { toast(api.cmd(if (paused) "!resume" else "!pause")); status.poke++ }
-                    }, colors = if (paused) on else plain) {
-                        Icon(if (paused) Icons.Rounded.PlayArrow else Icons.Rounded.Pause, if (paused) "Resume" else "Pause")
                     }
                 }
-                FilledTonalIconButton(shape = Sharp, onClick = { keyboard = !keyboard }, colors = if (keyboard) on else plain) {
-                    Icon(Icons.Rounded.Keyboard, "Keyboard")
-                }
+                OverlayButton(Icons.Rounded.Keyboard, "Keyboard", on = keyboard) { keyboard = !keyboard }
             }
         }
         AnimatedVisibility(keyboard) {

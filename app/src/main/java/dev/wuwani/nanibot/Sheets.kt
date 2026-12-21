@@ -15,9 +15,11 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -35,8 +37,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
@@ -50,7 +50,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -137,7 +136,7 @@ fun FarmersSheet(api: Api, onStart: (String) -> Unit, onClose: () -> Unit) {
                                         label = { Text(a.labels.getOrNull(i)?.ifBlank { c } ?: c) })
                                 }
                             }
-                            "checkbox" -> Switch(checked = v == true || v?.toString() == "true", onCheckedChange = { values[a.key] = it })
+                            "checkbox" -> NeonSwitch(checked = v == true || v?.toString() == "true", onCheckedChange = { values[a.key] = it })
                             "multiselect" -> {
                                 @Suppress("UNCHECKED_CAST") val list = (v as? List<String>) ?: emptyList()
                                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -147,8 +146,8 @@ fun FarmersSheet(api: Api, onStart: (String) -> Unit, onClose: () -> Unit) {
                                     }
                                 }
                             }
-                            else -> OutlinedTextField(value = v?.toString() ?: "", onValueChange = { values[a.key] = it },
-                                singleLine = true, shape = Sharp, modifier = Modifier.fillMaxWidth())
+                            else -> NeonField(value = v?.toString() ?: "", onValueChange = { values[a.key] = it },
+                                modifier = Modifier.fillMaxWidth())
                         }
                     }
                     Spacer(Modifier.height(20.dp))
@@ -166,7 +165,7 @@ fun FarmersSheet(api: Api, onStart: (String) -> Unit, onClose: () -> Unit) {
                             }
                         }
                         onClose(); onStart(parts.joinToString(" "))
-                    }, modifier = Modifier.fillMaxWidth().height(52.dp), icon = Icons.Rounded.PlayArrow)
+                    }, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp), icon = Icons.Rounded.PlayArrow)
                 }
             }
             Spacer(Modifier.height(24.dp))
@@ -204,7 +203,7 @@ fun DemonsSheet(prefs: Prefs, onStart: (String) -> Unit, onClose: () -> Unit) {
                 if (ordered.isEmpty()) return@NeonButton
                 prefs.demons = ordered.joinToString(","); prefs.demonDiff = diff
                 onClose(); onStart("!start demon diff=$diff demons=${ordered.joinToString(",")}")
-            }, enabled = picked.isNotEmpty(), modifier = Modifier.fillMaxWidth().height(52.dp), icon = Icons.Rounded.PlayArrow)
+            }, enabled = picked.isNotEmpty(), modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp), icon = Icons.Rounded.PlayArrow)
             Spacer(Modifier.height(24.dp))
         }
     }
@@ -262,16 +261,12 @@ fun LogsSheet(api: Api, onCommand: (String) -> Unit, onClose: () -> Unit) {
                 }
             }
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 8.dp)) {
-                OutlinedTextField(value = command, onValueChange = { command = it }, singleLine = true,
-                    placeholder = { Text("Command, e.g. !status", fontFamily = Mono, fontSize = 14.sp) }, shape = Sharp,
-                    prefix = { Text("> ", color = Magenta, fontFamily = Mono, fontSize = 14.sp) },
-                    textStyle = TextStyle(color = Ink, fontFamily = Mono, fontSize = 14.sp),
+                NeonField(value = command, onValueChange = { command = it }, placeholder = "Command, e.g. !status", mono = true, prompt = true,
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
                     keyboardActions = KeyboardActions(onSend = { if (command.isNotBlank()) { onCommand(command.trim()); command = "" } }),
                     modifier = Modifier.weight(1f))
-                IconButton(onClick = { if (command.isNotBlank()) { onCommand(command.trim()); command = "" } }) {
-                    Icon(Icons.AutoMirrored.Rounded.Send, "Send")
-                }
+                Spacer(Modifier.width(6.dp))
+                NeonIconButton(Icons.AutoMirrored.Rounded.Send, "Send") { if (command.isNotBlank()) { onCommand(command.trim()); command = "" } }
             }
         }
     }

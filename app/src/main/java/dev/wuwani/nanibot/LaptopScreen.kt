@@ -9,16 +9,11 @@ import androidx.compose.foundation.gestures.calculateCentroid
 import androidx.compose.foundation.gestures.calculatePan
 import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Hd
 import androidx.compose.material.icons.rounded.Keyboard
@@ -26,13 +21,6 @@ import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.KeyboardArrowUp
 import androidx.compose.material.icons.rounded.Mouse
 import androidx.compose.material.icons.rounded.ZoomOutMap
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.FilledTonalIconButton
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -52,10 +40,9 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import kotlin.math.abs
 import kotlinx.coroutines.launch
 import org.json.JSONObject
-import kotlin.math.abs
 
 /**
  * The whole laptop screen.
@@ -159,35 +146,21 @@ fun LaptopScreen(prefs: Prefs, api: Api, active: Boolean, toast: (String) -> Uni
                     translationX = offset.x; translationY = offset.y
                 })
             }
-            if (!stream.live) Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                if (prefs.isSet && stream.failCode != 0) CircularProgressIndicator(Modifier.size(28.dp), strokeWidth = 3.dp)
-                Spacer(Modifier.height(10.dp))
-                Text(when {
-                    !prefs.isSet -> "Set up the laptop in Settings"
-                    stream.failCode == 403 -> "Wrong key - check Settings"
-                    stream.failCode == 0 -> "Can't reach the laptop's helper\n(asleep, Tailscale off, or firewall)"
-                    else -> "Connecting…"
-                }, color = Color.White.copy(alpha = 0.8f), fontSize = 16.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-            }
+            if (!stream.live) NoSignal(when {
+                !prefs.isSet -> "Set up the laptop in Settings"
+                stream.failCode == 403 -> "Wrong key - check Settings"
+                stream.failCode == 0 -> "Can't reach the laptop's helper\n(asleep, Tailscale off, or firewall)"
+                else -> "Connecting…"
+            }, busy = prefs.isSet && stream.failCode != 0)
             // floating info + tools
-            Surface(shape = Sharp, color = Color.Black.copy(alpha = 0.55f),
-                modifier = Modifier.align(Alignment.TopStart).padding(10.dp)) {
-                Text(if (stream.live) "● ${stream.fps} fps" + (if (scale > 1.01f) " · ${"%.1f".format(scale)}×" else "") else "○ offline",
-                    color = if (stream.live) Good else Muted, fontSize = 13.sp, modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp))
-            }
-            Column(Modifier.align(Alignment.CenterEnd).padding(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                val colors = IconButtonDefaults.filledTonalIconButtonColors(containerColor = Color.Black.copy(alpha = 0.55f), contentColor = Color.White)
-                FilledTonalIconButton(shape = Sharp, onClick = { mouse("scroll", dy = -360) }, colors = colors) { Icon(Icons.Rounded.KeyboardArrowUp, "Scroll up") }
-                FilledTonalIconButton(shape = Sharp, onClick = { mouse("scroll", dy = 360) }, colors = colors) { Icon(Icons.Rounded.KeyboardArrowDown, "Scroll down") }
-                FilledTonalIconButton(shape = Sharp, onClick = { scale = 1f; offset = Offset.Zero }, colors = colors) { Icon(Icons.Rounded.ZoomOutMap, "Fit") }
-                FilledTonalIconButton(shape = Sharp, onClick = { hd = !hd; prefs.laptopQuality = if (hd) 1 else 0; toast(if (hd) "HD picture" else "Fast picture") },
-                    colors = if (hd) IconButtonDefaults.filledTonalIconButtonColors(containerColor = Accent, contentColor = OnAccent) else colors) {
-                    Icon(Icons.Rounded.Hd, "Quality")
-                }
-                FilledTonalIconButton(shape = Sharp, onClick = { keyboard = !keyboard },
-                    colors = if (keyboard) IconButtonDefaults.filledTonalIconButtonColors(containerColor = Accent, contentColor = OnAccent) else colors) {
-                    Icon(Icons.Rounded.Keyboard, "Keyboard")
-                }
+            StatusPill(if (stream.live) "${stream.fps} fps" + (if (scale > 1.01f) " · ${"%.1f".format(scale)}×" else "") else "offline",
+                if (stream.live) Good else Muted, Modifier.align(Alignment.TopStart).padding(10.dp))
+            OverlayTools(Modifier.align(Alignment.CenterEnd)) {
+                OverlayButton(Icons.Rounded.KeyboardArrowUp, "Scroll up") { mouse("scroll", dy = -360) }
+                OverlayButton(Icons.Rounded.KeyboardArrowDown, "Scroll down") { mouse("scroll", dy = 360) }
+                OverlayButton(Icons.Rounded.ZoomOutMap, "Fit") { scale = 1f; offset = Offset.Zero }
+                OverlayButton(Icons.Rounded.Hd, "Quality", on = hd) { hd = !hd; prefs.laptopQuality = if (hd) 1 else 0; toast(if (hd) "HD picture" else "Fast picture") }
+                OverlayButton(Icons.Rounded.Keyboard, "Keyboard", on = keyboard) { keyboard = !keyboard }
             }
         }
         AnimatedVisibility(keyboard) {

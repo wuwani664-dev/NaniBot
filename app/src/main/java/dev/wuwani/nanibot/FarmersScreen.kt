@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -34,17 +35,12 @@ import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Stop
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -225,10 +221,8 @@ fun FarmersScreen(prefs: Prefs, api: Api, active: Boolean, toast: (String) -> Un
     }
 
     if (confirmStop) {
-        AlertDialog(onDismissRequest = { confirmStop = false },
-            title = { Text("Stop the farmer?") },
-            confirmButton = { TextButton(onClick = { confirmStop = false; cmd("!stop") }) { Text("Stop") } },
-            dismissButton = { TextButton(onClick = { confirmStop = false }) { Text("Cancel") } })
+        NeonDialog("Stop the farmer?", confirm = "Stop", tone = Bad,
+            onConfirm = { confirmStop = false; cmd("!stop") }, onDismiss = { confirmStop = false })
     }
 }
 
@@ -280,9 +274,8 @@ private fun FarmerList(api: Api, catalog: JSONObject, running: List<String>, onO
     var query by remember { mutableStateOf("") }
     val groups = catalog.optJSONArray("groups") ?: JSONArray()
     Column {
-        OutlinedTextField(value = query, onValueChange = { query = it }, singleLine = true,
-            placeholder = { Text("Search") }, leadingIcon = { Icon(Icons.Rounded.Search, null) },
-            shape = Sharp, modifier = Modifier.fillMaxWidth())
+        NeonField(value = query, onValueChange = { query = it }, placeholder = "Search", leadingIcon = Icons.Rounded.Search,
+            modifier = Modifier.fillMaxWidth())
         Spacer(Modifier.height(6.dp))
         LazyColumn(Modifier.fillMaxSize()) {
             for (i in 0 until groups.length()) {
@@ -358,7 +351,7 @@ private fun FarmerPage(api: Api, f: JSONObject, status: BotStatus, toast: (Strin
                 Spacer(Modifier.height(10.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
                     ActionButton(if (status.paused) "Resume" else "Pause", if (status.paused) Icons.Rounded.PlayArrow else Icons.Rounded.Pause,
-                        modifier = Modifier.weight(1f).height(48.dp), onClick = onPause)
+                        modifier = Modifier.weight(1f).heightIn(min = 48.dp), onClick = onPause)
                     NeonButton("Stop", Bad, onClick = onStop, modifier = Modifier.weight(1f), icon = Icons.Rounded.Stop)
                 }
             }
@@ -374,14 +367,6 @@ private fun FarmerPage(api: Api, f: JSONObject, status: BotStatus, toast: (Strin
             else -> ActivityTab(status, name)
         }
         Spacer(Modifier.height(24.dp))
-    }
-}
-
-@Composable
-private fun Section(content: @Composable () -> Unit) {
-    Card(Modifier.fillMaxWidth(), shape = Sharp,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer), border = PanelBorder) {
-        Column(Modifier.padding(horizontal = 14.dp, vertical = 6.dp)) { content() }
     }
 }
 
@@ -404,7 +389,7 @@ private fun SetupTab(args: List<JSONObject>, values: MutableMap<String, Any>, en
             when (a.optString("type")) {
                 "checkbox" -> Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(label, modifier = Modifier.weight(1f))
-                    Switch(checked = values[key] == true, onCheckedChange = { values[key] = it }, enabled = enabled && !locked)
+                    NeonSwitch(checked = values[key] == true, onCheckedChange = { values[key] = it }, enabled = enabled && !locked)
                 }
                 "dropdown", "multiselect" -> Column(Modifier.padding(vertical = 8.dp)) {
                     Text(label)
@@ -433,9 +418,9 @@ private fun SetupTab(args: List<JSONObject>, values: MutableMap<String, Any>, en
                             Text("Set on the laptop only", color = Muted, fontSize = 13.sp)
                         }
                     }
-                    OutlinedTextField(value = values[key]?.toString() ?: "", onValueChange = { values[key] = it.take(40) },
-                        enabled = enabled && !locked, singleLine = true, shape = Sharp,
-                        modifier = Modifier.width(110.dp))
+                    Spacer(Modifier.width(10.dp))
+                    NeonField(value = values[key]?.toString() ?: "", onValueChange = { values[key] = it.take(40) },
+                        enabled = enabled && !locked, modifier = Modifier.width(110.dp.withText()))
                 }
             }
         }
@@ -512,15 +497,16 @@ private fun BotSettings(api: Api, toast: (String) -> Unit) {
                 val key = s.optString("key")
                 Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(s.optString("label"), modifier = Modifier.weight(1f))
-                    if (s.optString("type") == "bool") Switch(checked = edits[key] == true, onCheckedChange = { edits[key] = it })
-                    else OutlinedTextField(value = edits[key]?.toString() ?: "", onValueChange = { edits[key] = it.take(8) }, singleLine = true,
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), shape = Sharp,
-                        modifier = Modifier.width(90.dp))
+                    Spacer(Modifier.width(10.dp))
+                    if (s.optString("type") == "bool") NeonSwitch(checked = edits[key] == true, onCheckedChange = { edits[key] = it })
+                    else NeonField(value = edits[key]?.toString() ?: "", onValueChange = { edits[key] = it.take(8) },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                        modifier = Modifier.width(90.dp.withText()))
                 }
             }
         }
         Spacer(Modifier.height(12.dp))
-        Button(onClick = {
+        NeonButton("Save", Accent, onClick = {
             scope.launch {
                 val out = JSONObject()
                 for (s in list) {
@@ -534,8 +520,9 @@ private fun BotSettings(api: Api, toast: (String) -> Unit) {
                 }
                 toast(api.postMsg("/bot_settings", JSONObject().put("settings", out)))
             }
-        }, shape = Sharp, colors = ButtonDefaults.buttonColors(containerColor = Accent)) { Text("Save") }
+        }, modifier = Modifier.fillMaxWidth(), glowing = false)
         Spacer(Modifier.height(6.dp))
         Text("Saved to the laptop's config. A running farmer uses the new values after its next start.", color = Muted, fontSize = 13.sp)
+        Spacer(Modifier.height(24.dp))
     }
 }

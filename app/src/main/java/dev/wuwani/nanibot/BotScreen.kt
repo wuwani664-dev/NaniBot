@@ -12,8 +12,8 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -31,12 +31,10 @@ import androidx.compose.material.icons.rounded.SportsEsports
 import androidx.compose.material.icons.rounded.Stop
 import androidx.compose.material.icons.rounded.Sync
 import androidx.compose.material.icons.rounded.Whatshot
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -103,7 +101,7 @@ fun BotScreen(prefs: Prefs, api: Api, active: Boolean, toast: (String) -> Unit) 
             Spacer(Modifier.height(6.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
                 ActionButton(if (paused) "Resume" else "Pause", if (paused) Icons.Rounded.PlayArrow else Icons.Rounded.Pause,
-                    modifier = Modifier.weight(1f).height(48.dp)) {
+                    modifier = Modifier.weight(1f).heightIn(min = 48.dp)) {
                     run(if (paused) "!resume" else "!pause")
                 }
                 NeonButton("Stop", Bad, onClick = { confirm = "Stop the farmer?" to { run("!stop") } },
@@ -229,39 +227,35 @@ fun BotScreen(prefs: Prefs, api: Api, active: Boolean, toast: (String) -> Unit) 
         var pin by remember { mutableStateOf("") }
         var busy by remember { mutableStateOf(false) }
         val setting = !status.ownerPinSet
-        AlertDialog(onDismissRequest = { pinDialog = false },
-            title = { Text(if (setting) "Set owner PIN" else "Owner PIN") },
-            text = {
-                Column {
-                    Text(if (setting) "4-12 digits. Needed for Sync and Push friend version, even with the laptop's key."
-                         else "Unlocks Sync and Push friend version on this phone.", color = Muted, fontSize = 15.sp)
-                    Spacer(Modifier.height(8.dp))
-                    androidx.compose.material3.OutlinedTextField(value = pin, onValueChange = { v -> pin = v.filter { it.isDigit() }.take(12) },
-                        singleLine = true, label = { Text("PIN") },
-                        visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(),
-                        keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.NumberPassword))
-                }
-            },
-            confirmButton = {
-                androidx.compose.material3.TextButton(enabled = pin.length >= 4 && !busy, onClick = {
-                    busy = true
-                    scope.launch {
-                        val r = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-                            api.tryPost(if (setting) "/owner/set_pin" else "/owner/check", JSONObject().put("pin", pin), helper = true, timeoutMs = 10000)
-                        }
-                        busy = false
-                        val msg = if (r.code == 0) "Couldn't reach the laptop." else r.json().optString("msg", "Error ${r.code}")
-                        toast(msg)
-                        if (r.ok) { prefs.ownerPin = pin; unlocked = true; pinDialog = false; status.poke++ }
+        NeonDialog(if (setting) "Set owner PIN" else "Owner PIN", confirm = if (setting) "Set" else "Unlock", onDismiss = { pinDialog = false },
+            confirmEnabled = pin.length >= 4 && !busy,
+            onConfirm = {
+                busy = true
+                scope.launch {
+                    val r = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                        api.tryPost(if (setting) "/owner/set_pin" else "/owner/check", JSONObject().put("pin", pin), helper = true, timeoutMs = 10000)
                     }
-                }) { Text(if (setting) "Set" else "Unlock") }
-            },
-            dismissButton = { androidx.compose.material3.TextButton(onClick = { pinDialog = false }) { Text("Cancel") } })
+                    busy = false
+                    val msg = if (r.code == 0) "Couldn't reach the laptop." else r.json().optString("msg", "Error ${r.code}")
+                    toast(msg)
+                    if (r.ok) { prefs.ownerPin = pin; unlocked = true; pinDialog = false; status.poke++ }
+                }
+            }) {
+            Column {
+                Text(if (setting) "4-12 digits. Needed for Sync and Push friend version, even with the laptop's key."
+                     else "Unlocks Sync and Push friend version on this phone.", color = Muted, fontSize = 15.sp)
+                Spacer(Modifier.height(10.dp))
+                NeonField(value = pin, onValueChange = { v -> pin = v.filter { it.isDigit() }.take(12) }, label = "PIN",
+                    modifier = Modifier.fillMaxWidth(),
+                    visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(),
+                    keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.NumberPassword))
+            }
+        }
     }
     confirm?.let { (q, action) ->
-        AlertDialog(onDismissRequest = { confirm = null }, text = { Text(q) },
-            confirmButton = { TextButton(onClick = { confirm = null; action() }) { Text("Yes") } },
-            dismissButton = { TextButton(onClick = { confirm = null }) { Text("Cancel") } })
+        // red when it stops or closes something, cyan for the rest
+        NeonDialog(q, confirm = "Yes", tone = if (q.startsWith("Stop") || q.startsWith("Close")) Bad else Accent,
+            onConfirm = { confirm = null; action() }, onDismiss = { confirm = null })
     }
 }
 
@@ -310,20 +304,17 @@ fun Hud(session: JSONObject?, ram: JSONObject?) {
 
     if (session == null && ram == null) return
     Spacer(Modifier.height(8.dp))
-    Column(Modifier.fillMaxWidth().background(Surface1).border(1.dp, Line).padding(horizontal = 12.dp, vertical = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        if (session != null) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            val clears = session.optInt("clears", 0)
-            SmallStat("Clears", if (session.isNull("max_clears")) "$clears" else "$clears / ${session.optInt("max_clears")}", Modifier.weight(1f))
-            SmallStat("Win rate", if (runs > 0) "${wins * 100 / runs}%" else "--", Modifier.weight(1f))
-            SmallStat("Last clear", session.optString("last_clear").ifBlank { "--" }, Modifier.weight(1f))
+    val clears = session?.optInt("clears", 0) ?: 0
+    val frac = if (total > 0) used / total else 0.0
+    StatGrid(buildList {
+        if (session != null) {
+            add(Stat("Clears", if (session.isNull("max_clears")) "$clears" else "$clears / ${session.optInt("max_clears")}"))
+            add(Stat("Win rate", if (runs > 0) "${wins * 100 / runs}%" else "--"))
+            add(Stat("Last clear", session.optString("last_clear").ifBlank { "--" }))
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            SmallStat("Pots used", if (session != null) "${session.optInt("pots", 0)}" else "--", Modifier.weight(1f))
-            SmallStat("7DS limit", if (limit > 0) "%.1f GB".format(limit) else "--", Modifier.weight(1f))
-            val frac = if (total > 0) used / total else 0.0
-            SmallStat("Laptop RAM", if (total > 0) "%.1f/%.1f GB".format(used, total) else "--", Modifier.weight(1f),
-                if (frac > 0.9) Bad else if (frac > 0.8) Warn else Ink)
-        }
-    }
+        add(Stat("Pots used", if (session != null) "${session.optInt("pots", 0)}" else "--"))
+        add(Stat("7DS limit", if (limit > 0) "%.1f GB".format(limit) else "--"))
+        add(Stat("Laptop RAM", if (total > 0) "%.1f/%.1f GB".format(used, total) else "--",
+            if (frac > 0.9) Bad else if (frac > 0.8) Warn else Ink))
+    }, Modifier.fillMaxWidth().background(Surface1).border(1.dp, Line).padding(horizontal = 12.dp, vertical = 8.dp))
 }

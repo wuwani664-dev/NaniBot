@@ -34,6 +34,7 @@ val Surface1 = Color(0xFF08101A)
 val Surface2 = Color(0xFF0F1C2A)
 val Line = Color(0xFF16324A)
 val LineBright = Color(0xFF1F4A66)
+val LineControl = Color(0xFF3F7698)  // outline of anything you can press or type in (3:1 on every background)
 val Ink = Color(0xFFD9E6F2)
 val Muted = Color(0xFF7F9BB3)
 
@@ -82,7 +83,7 @@ private val scheme = darkColorScheme(
     surfaceContainer = Surface1,
     surfaceContainerHigh = Surface2,
     surfaceContainerHighest = Surface2,
-    outline = LineBright,
+    outline = LineControl,
     outlineVariant = Line,
     error = Bad,
     onError = OnAccent,

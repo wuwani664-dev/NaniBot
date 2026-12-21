@@ -17,14 +17,12 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.KeyboardReturn
 import androidx.compose.material.icons.automirrored.rounded.Backspace
+import androidx.compose.material.icons.automirrored.rounded.KeyboardReturn
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -34,13 +32,16 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
@@ -52,7 +53,7 @@ fun StatusPill(text: String, color: Color, modifier: Modifier = Modifier) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)) {
             Box(Modifier.size(8.dp).background(c, Sharp))
             Spacer(Modifier.width(8.dp))
-            Text(text, color = MaterialTheme.colorScheme.onSurface, fontSize = 15.sp, maxLines = 1)
+            Text(text, color = MaterialTheme.colorScheme.onSurface, fontSize = 15.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
     }
 }
@@ -86,9 +87,9 @@ fun LiveKeyboard(
     var value by remember { mutableStateOf("") }
     val held = remember { mutableStateOf(setOf<String>()) }
 
-    Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainer).padding(10.dp)) {
+    Column(Modifier.fillMaxWidth().background(Surface1).drawBehind { drawRect(LineControl, size = Size(size.width, 1.dp.toPx())) }.padding(10.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            OutlinedTextField(
+            NeonField(
                 value = value,
                 onValueChange = { new ->
                     val old = value
@@ -108,36 +109,34 @@ fun LiveKeyboard(
                     }
                     value = if (new.length > 40) "" else new
                 },
-                placeholder = { Text("Type here - it goes straight to the laptop") },
-                singleLine = true,
+                placeholder = "Type here - it goes straight to the laptop",
+                mono = true, prompt = true,
                 keyboardOptions = KeyboardOptions(
                     capitalization = KeyboardCapitalization.None, autoCorrect = false,
                     keyboardType = KeyboardType.Text,
                     imeAction = ImeAction.Send,
                 ),
                 keyboardActions = KeyboardActions(onSend = { onKey("enter", emptyList()); value = "" }),
-                shape = Sharp,
                 modifier = Modifier.weight(1f).focusRequester(focus),
             )
-            IconButton(onClick = { onKey("backspace", emptyList()) }) { Icon(Icons.AutoMirrored.Rounded.Backspace, "Backspace") }
-            IconButton(onClick = { onKey("enter", emptyList()); value = "" }) {
-                Icon(Icons.AutoMirrored.Rounded.KeyboardReturn, "Enter")
-            }
+            Spacer(Modifier.width(6.dp))
+            NeonIconButton(Icons.AutoMirrored.Rounded.Backspace, "Backspace") { onKey("backspace", emptyList()) }
+            NeonIconButton(Icons.AutoMirrored.Rounded.KeyboardReturn, "Enter") { onKey("enter", emptyList()); value = "" }
         }
         Row(Modifier.horizontalScroll(rememberScrollState()).padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             if (modifiers) {
                 for (m in listOf("ctrl", "alt", "shift", "win")) {
-                    NeonChip(selected = m in held.value, onClick = {
+                    KeyCap(m.replaceFirstChar { it.uppercase() }, held = m in held.value) {
                         held.value = if (m in held.value) held.value - m else held.value + m
-                    }, label = { Text(m.replaceFirstChar { it.uppercase() }) })
+                    }
                 }
             }
             for ((label, k) in keys) {
-                NeonChip(selected = false, onClick = {
+                KeyCap(label) {
                     val parts = k.split("+")
                     onKey(parts.last(), held.value.toList() + parts.dropLast(1))
                     held.value = emptySet()
-                }, label = { Text(label) })
+                }
             }
         }
     }
