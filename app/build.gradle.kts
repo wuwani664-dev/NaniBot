@@ -11,8 +11,8 @@ android {
         applicationId = "dev.wuwani.nanibot"
         minSdk = 26
         targetSdk = 34
-        versionCode = (System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInt()
-        versionName = "0.3." + (System.getenv("GITHUB_RUN_NUMBER") ?: "0")
+        versionCode = (System.getenv("NANI_BUILD") ?: System.getenv("GITHUB_RUN_NUMBER") ?: "1").toInt()
+        versionName = "0.3." + (System.getenv("NANI_BUILD") ?: System.getenv("GITHUB_RUN_NUMBER") ?: "0") + (System.getenv("NANI_SUFFIX") ?: "")
     }
 
     signingConfigs {

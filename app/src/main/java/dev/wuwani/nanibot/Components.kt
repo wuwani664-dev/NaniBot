@@ -1,6 +1,7 @@
 package dev.wuwani.nanibot
 
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -13,15 +14,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardReturn
 import androidx.compose.material.icons.automirrored.rounded.Backspace
-import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.FilterChip
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -49,22 +48,26 @@ import androidx.compose.ui.unit.sp
 @Composable
 fun StatusPill(text: String, color: Color, modifier: Modifier = Modifier) {
     val c by animateColorAsState(color, label = "pill")
-    Surface(shape = RoundedCornerShape(50), color = c.copy(alpha = 0.14f), modifier = modifier) {
+    Surface(shape = Sharp, color = Surface1, border = BorderStroke(1.dp, c.copy(alpha = 0.7f)), modifier = modifier) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)) {
-            Box(Modifier.size(8.dp).background(c, CircleShape))
+            Box(Modifier.size(8.dp).background(c, Sharp))
             Spacer(Modifier.width(8.dp))
-            Text(text, color = MaterialTheme.colorScheme.onSurface, fontSize = 13.sp, maxLines = 1)
+            Text(text, color = MaterialTheme.colorScheme.onSurface, fontSize = 15.sp, maxLines = 1)
         }
     }
 }
 
+/** Secondary button: outlined in [tone], no fill. */
 @Composable
-fun ActionButton(text: String, icon: ImageVector, modifier: Modifier = Modifier, enabled: Boolean = true, onClick: () -> Unit) {
-    FilledTonalButton(onClick = onClick, enabled = enabled, modifier = modifier, shape = RoundedCornerShape(14.dp),
+fun ActionButton(text: String, icon: ImageVector, modifier: Modifier = Modifier, enabled: Boolean = true, tone: Color = Accent, onClick: () -> Unit) {
+    OutlinedButton(onClick = onClick, enabled = enabled, modifier = modifier, shape = Sharp,
+        border = BorderStroke(1.dp, if (enabled) tone.copy(alpha = 0.65f) else Line),
+        colors = ButtonDefaults.outlinedButtonColors(containerColor = Surface1, contentColor = tone,
+            disabledContainerColor = Surface1, disabledContentColor = Muted.copy(alpha = 0.6f)),
         contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 14.dp, vertical = 10.dp)) {
         Icon(icon, null, Modifier.size(18.dp))
         Spacer(Modifier.width(6.dp))
-        Text(text, fontSize = 13.sp, maxLines = 1)
+        Text(text, fontSize = 15.sp, maxLines = 1)
     }
 }
 
@@ -113,7 +116,7 @@ fun LiveKeyboard(
                     imeAction = ImeAction.Send,
                 ),
                 keyboardActions = KeyboardActions(onSend = { onKey("enter", emptyList()); value = "" }),
-                shape = RoundedCornerShape(14.dp),
+                shape = Sharp,
                 modifier = Modifier.weight(1f).focusRequester(focus),
             )
             IconButton(onClick = { onKey("backspace", emptyList()) }) { Icon(Icons.AutoMirrored.Rounded.Backspace, "Backspace") }
@@ -124,13 +127,13 @@ fun LiveKeyboard(
         Row(Modifier.horizontalScroll(rememberScrollState()).padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             if (modifiers) {
                 for (m in listOf("ctrl", "alt", "shift", "win")) {
-                    FilterChip(selected = m in held.value, onClick = {
+                    NeonChip(selected = m in held.value, onClick = {
                         held.value = if (m in held.value) held.value - m else held.value + m
                     }, label = { Text(m.replaceFirstChar { it.uppercase() }) })
                 }
             }
             for ((label, k) in keys) {
-                FilterChip(selected = false, onClick = {
+                NeonChip(selected = false, onClick = {
                     val parts = k.split("+")
                     onKey(parts.last(), held.value.toList() + parts.dropLast(1))
                     held.value = emptySet()

@@ -22,8 +22,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -40,14 +38,12 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilledTonalIconButton
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -195,7 +191,7 @@ fun FarmersScreen(prefs: Prefs, api: Api, active: Boolean, toast: (String) -> Un
                     Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back")
                 }
             }
-            Text(if (settingsOpen) "Settings" else "Farmers", fontSize = 26.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+            NeonTitle(if (settingsOpen) "Settings" else "Farmers", modifier = Modifier.weight(1f))
             if (!settingsOpen) {
                 IconButton(onClick = { settingsOpen = true }) { Icon(Icons.Rounded.Settings, "Bot settings") }
             }
@@ -238,8 +234,8 @@ fun FarmersScreen(prefs: Prefs, api: Api, active: Boolean, toast: (String) -> Un
 private fun RunningBar(api: Api, status: BotStatus, farmers: List<JSONObject>, onOpen: (String) -> Unit, onPause: () -> Unit, onStop: () -> Unit) {
     val info = status.info
     val name = status.running.firstOrNull()
-    Card(Modifier.fillMaxWidth().padding(top = 6.dp), shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)) {
+    Card(Modifier.fillMaxWidth().padding(top = 6.dp), shape = Sharp,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer), border = PanelBorder) {
         if (name == null) {
             Text(if (status.afUp) "Nothing is running" else "AutoFarmers isn't reachable", color = Muted,
                 modifier = Modifier.padding(horizontal = 14.dp, vertical = 14.dp))
@@ -256,16 +252,16 @@ private fun RunningBar(api: Api, status: BotStatus, farmers: List<JSONObject>, o
         }
         val icon = farmers.firstOrNull { it.optString("name") == name }?.optString("icon")
         Row(Modifier.clickable { onOpen(name) }.padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
-            FarmerImage(api, icon, Modifier.size(40.dp).clip(CircleShape))
+            FarmerImage(api, icon, Modifier.size(40.dp).clip(Sharp))
             Spacer(Modifier.width(10.dp))
             Column(Modifier.weight(1f)) {
                 Text(name, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(sub, color = if (status.paused) Warn else Muted, fontSize = 13.sp)
+                Text(sub, color = if (status.paused) Warn else Muted, fontSize = 15.sp)
             }
-            FilledTonalIconButton(onClick = onPause) {
+            FilledTonalIconButton(shape = Sharp, onClick = onPause) {
                 Icon(if (status.paused) Icons.Rounded.PlayArrow else Icons.Rounded.Pause, if (status.paused) "Resume" else "Pause")
             }
-            FilledTonalIconButton(onClick = onStop) { Icon(Icons.Rounded.Stop, "Stop") }
+            FilledTonalIconButton(shape = Sharp, onClick = onStop) { Icon(Icons.Rounded.Stop, "Stop") }
         }
     }
 }
@@ -277,7 +273,7 @@ private fun FarmerList(api: Api, catalog: JSONObject, running: List<String>, onO
     Column {
         OutlinedTextField(value = query, onValueChange = { query = it }, singleLine = true,
             placeholder = { Text("Search") }, leadingIcon = { Icon(Icons.Rounded.Search, null) },
-            shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth())
+            shape = Sharp, modifier = Modifier.fillMaxWidth())
         Spacer(Modifier.height(6.dp))
         LazyColumn(Modifier.fillMaxSize()) {
             for (i in 0 until groups.length()) {
@@ -287,16 +283,16 @@ private fun FarmerList(api: Api, catalog: JSONObject, running: List<String>, onO
                     .filter { query.isBlank() || it.optString("name").contains(query.trim(), ignoreCase = true) }
                 if (shown.isEmpty()) continue
                 item(key = "g_" + g.optString("title")) {
-                    Text(g.optString("title"), color = Muted, fontSize = 13.sp, modifier = Modifier.padding(top = 14.dp, bottom = 4.dp))
+                    Text(g.optString("title"), color = Muted, fontSize = 15.sp, modifier = Modifier.padding(top = 14.dp, bottom = 4.dp))
                 }
                 items(shown, key = { it.optString("name") }) { f ->
                     val name = f.optString("name")
-                    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable { onOpen(name) }
+                    Row(Modifier.fillMaxWidth().clip(Sharp).clickable { onOpen(name) }
                         .padding(vertical = 8.dp, horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                        FarmerImage(api, f.optString("icon").ifBlank { null }, Modifier.size(34.dp).clip(RoundedCornerShape(8.dp)))
+                        FarmerImage(api, f.optString("icon").ifBlank { null }, Modifier.size(34.dp).clip(Sharp))
                         Spacer(Modifier.width(12.dp))
                         Text(name, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        if (name in running) Text("Running", color = Good, fontSize = 12.sp)
+                        if (name in running) Text("Running", color = Good, fontSize = 13.sp)
                     }
                 }
             }
@@ -339,10 +335,10 @@ private fun FarmerPage(api: Api, f: JSONObject, status: BotStatus, toast: (Strin
     }
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-        FarmerImage(api, reqImage ?: f.optString("image").ifBlank { null }, Modifier.fillMaxWidth().aspectRatio(16f / 10f).clip(RoundedCornerShape(18.dp)))
+        FarmerImage(api, reqImage ?: f.optString("image").ifBlank { null }, Modifier.fillMaxWidth().aspectRatio(16f / 10f).clip(Sharp))
         Spacer(Modifier.height(12.dp))
-        Text(name, fontSize = 24.sp, fontWeight = FontWeight.Bold)
-        Text(f.optString("group"), color = Muted, fontSize = 13.sp)
+        Text(name, fontSize = 20.sp, lineHeight = 26.sp, fontFamily = Orbitron, fontWeight = FontWeight.ExtraBold)
+        Text(f.optString("group"), color = Muted, fontSize = 15.sp)
         Spacer(Modifier.height(10.dp))
         when {
             isRunning -> Row(verticalAlignment = Alignment.CenterVertically) {
@@ -350,17 +346,15 @@ private fun FarmerPage(api: Api, f: JSONObject, status: BotStatus, toast: (Strin
                     modifier = Modifier.weight(1f))
                 ActionButton(if (status.paused) "Resume" else "Pause", if (status.paused) Icons.Rounded.PlayArrow else Icons.Rounded.Pause, onClick = onPause)
                 Spacer(Modifier.width(8.dp))
-                ActionButton("Stop", Icons.Rounded.Stop, onClick = onStop)
+                NeonButton("Stop", Bad, onClick = onStop, icon = Icons.Rounded.Stop)
             }
-            else -> Button(onClick = { start() }, enabled = !busy && status.afUp, shape = RoundedCornerShape(50),
-                colors = ButtonDefaults.buttonColors(containerColor = Accent)) {
-                Text(if (other.isNotEmpty()) "Stop ${other.first()} and start this" else "Start")
-            }
+            else -> NeonButton(if (other.isNotEmpty()) "Stop ${other.first()} and start this" else "Start", Good,
+                onClick = { start() }, enabled = !busy && status.afUp, modifier = Modifier.fillMaxWidth())
         }
         Spacer(Modifier.height(14.dp))
         SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
             listOf("Setup", "Team", "Activity").forEachIndexed { i, label ->
-                SegmentedButton(selected = tab == i, onClick = { tab = i }, shape = SegmentedButtonDefaults.itemShape(i, 3)) { Text(label) }
+                SegmentedButton(selected = tab == i, onClick = { tab = i }, shape = Sharp) { Text(label) }
             }
         }
         Spacer(Modifier.height(12.dp))
@@ -375,8 +369,8 @@ private fun FarmerPage(api: Api, f: JSONObject, status: BotStatus, toast: (Strin
 
 @Composable
 private fun Section(content: @Composable () -> Unit) {
-    Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)) {
+    Card(Modifier.fillMaxWidth(), shape = Sharp,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer), border = PanelBorder) {
         Column(Modifier.padding(horizontal = 14.dp, vertical = 6.dp)) { content() }
     }
 }
@@ -386,7 +380,7 @@ private fun Section(content: @Composable () -> Unit) {
 private fun SetupTab(args: List<JSONObject>, values: MutableMap<String, Any>, enabled: Boolean) {
     if (args.isEmpty()) { Text("This farmer has no options.", color = Muted); return }
     if (!enabled) {
-        Text("Running with these options. Stop it to change them.", color = Muted, fontSize = 13.sp)
+        Text("Running with these options. Stop it to change them.", color = Muted, fontSize = 15.sp)
         Spacer(Modifier.height(8.dp))
     }
     Section {
@@ -410,7 +404,7 @@ private fun SetupTab(args: List<JSONObject>, values: MutableMap<String, Any>, en
                             val multi = a.optString("type") == "multiselect"
                             @Suppress("UNCHECKED_CAST")
                             val picked = if (multi) c in ((values[key] as? List<String>) ?: emptyList()) else values[key] == c
-                            FilterChip(selected = picked, enabled = enabled && !locked, label = { Text(labels.getOrElse(ci) { c }) }, onClick = {
+                            NeonChip(selected = picked, enabled = enabled && !locked, label = { Text(labels.getOrElse(ci) { c }) }, onClick = {
                                 if (multi) {
                                     @Suppress("UNCHECKED_CAST")
                                     val cur = (values[key] as? List<String>) ?: emptyList()
@@ -426,11 +420,11 @@ private fun SetupTab(args: List<JSONObject>, values: MutableMap<String, Any>, en
                         if (locked) Row(verticalAlignment = Alignment.CenterVertically) {
                             Icon(Icons.Rounded.Lock, null, Modifier.size(12.dp), tint = Muted)
                             Spacer(Modifier.width(4.dp))
-                            Text("Set on the laptop only", color = Muted, fontSize = 12.sp)
+                            Text("Set on the laptop only", color = Muted, fontSize = 13.sp)
                         }
                     }
                     OutlinedTextField(value = values[key]?.toString() ?: "", onValueChange = { values[key] = it.take(40) },
-                        enabled = enabled && !locked, singleLine = true, shape = RoundedCornerShape(12.dp),
+                        enabled = enabled && !locked, singleLine = true, shape = Sharp,
                         modifier = Modifier.width(110.dp))
                 }
             }
@@ -445,7 +439,7 @@ private fun TeamTab(text: String) {
         else Text(text, lineHeight = 21.sp, modifier = Modifier.padding(vertical = 8.dp))
     }
     Spacer(Modifier.height(6.dp))
-    Text("Follows the options picked in Setup.", color = Muted, fontSize = 12.sp)
+    Text("Follows the options picked in Setup.", color = Muted, fontSize = 13.sp)
 }
 
 @Composable
@@ -486,7 +480,7 @@ private fun ActivityTab(status: BotStatus, name: String) {
             Row(Modifier.padding(vertical = 4.dp)) {
                 Text(if (r.optBoolean("won")) "Run $n won in ${minutes(s)}" else "Run $n lost after ${minutes(s)}",
                     color = if (r.optBoolean("won")) MaterialTheme.colorScheme.onSurface else Bad, modifier = Modifier.weight(1f))
-                Text(r.optString("at").take(5), color = Muted, fontSize = 12.sp)
+                Text(r.optString("at").take(5), color = Muted, fontSize = 13.sp)
             }
         }
         Spacer(Modifier.height(6.dp))
@@ -518,7 +512,7 @@ private fun BotSettings(api: Api, toast: (String) -> Unit) {
                     Text(s.optString("label"), modifier = Modifier.weight(1f))
                     if (s.optString("type") == "bool") Switch(checked = edits[key] == true, onCheckedChange = { edits[key] = it })
                     else OutlinedTextField(value = edits[key]?.toString() ?: "", onValueChange = { edits[key] = it.take(8) }, singleLine = true,
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), shape = RoundedCornerShape(12.dp),
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), shape = Sharp,
                         modifier = Modifier.width(90.dp))
                 }
             }
@@ -538,8 +532,8 @@ private fun BotSettings(api: Api, toast: (String) -> Unit) {
                 }
                 toast(api.postMsg("/bot_settings", JSONObject().put("settings", out)))
             }
-        }, shape = RoundedCornerShape(50), colors = ButtonDefaults.buttonColors(containerColor = Accent)) { Text("Save") }
+        }, shape = Sharp, colors = ButtonDefaults.buttonColors(containerColor = Accent)) { Text("Save") }
         Spacer(Modifier.height(6.dp))
-        Text("Saved to the laptop's config. A running farmer uses the new values after its next start.", color = Muted, fontSize = 12.sp)
+        Text("Saved to the laptop's config. A running farmer uses the new values after its next start.", color = Muted, fontSize = 13.sp)
     }
 }

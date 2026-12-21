@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="icon_bg">#16121F</color>
+    <color name="icon_bg">#06070C</color>
     <style name="NaniTheme" parent="@android:style/Theme.Material.NoActionBar">
-        <item name="android:windowBackground">#0B0C10</item>
-        <item name="android:statusBarColor">#0B0C10</item>
-        <item name="android:navigationBarColor">#0B0C10</item>
+        <item name="android:windowBackground">#06070C</item>
+        <item name="android:statusBarColor">#06070C</item>
+        <item name="android:navigationBarColor">#06070C</item>
     </style>
 </resources>

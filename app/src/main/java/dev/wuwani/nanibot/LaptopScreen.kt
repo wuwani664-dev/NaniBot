@@ -19,7 +19,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Hd
 import androidx.compose.material.icons.rounded.Keyboard
@@ -168,25 +167,25 @@ fun LaptopScreen(prefs: Prefs, api: Api, active: Boolean, toast: (String) -> Uni
                     stream.failCode == 403 -> "Wrong key - check Settings"
                     stream.failCode == 0 -> "Can't reach the laptop's helper\n(asleep, Tailscale off, or firewall)"
                     else -> "Connecting…"
-                }, color = Color.White.copy(alpha = 0.8f), fontSize = 14.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+                }, color = Color.White.copy(alpha = 0.8f), fontSize = 16.sp, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
             }
             // floating info + tools
-            Surface(shape = RoundedCornerShape(50), color = Color.Black.copy(alpha = 0.55f),
+            Surface(shape = Sharp, color = Color.Black.copy(alpha = 0.55f),
                 modifier = Modifier.align(Alignment.TopStart).padding(10.dp)) {
                 Text(if (stream.live) "● ${stream.fps} fps" + (if (scale > 1.01f) " · ${"%.1f".format(scale)}×" else "") else "○ offline",
-                    color = if (stream.live) Good else Muted, fontSize = 12.sp, modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp))
+                    color = if (stream.live) Good else Muted, fontSize = 13.sp, modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp))
             }
             Column(Modifier.align(Alignment.CenterEnd).padding(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 val colors = IconButtonDefaults.filledTonalIconButtonColors(containerColor = Color.Black.copy(alpha = 0.55f), contentColor = Color.White)
-                FilledTonalIconButton(onClick = { mouse("scroll", dy = -360) }, colors = colors) { Icon(Icons.Rounded.KeyboardArrowUp, "Scroll up") }
-                FilledTonalIconButton(onClick = { mouse("scroll", dy = 360) }, colors = colors) { Icon(Icons.Rounded.KeyboardArrowDown, "Scroll down") }
-                FilledTonalIconButton(onClick = { scale = 1f; offset = Offset.Zero }, colors = colors) { Icon(Icons.Rounded.ZoomOutMap, "Fit") }
-                FilledTonalIconButton(onClick = { hd = !hd; prefs.laptopQuality = if (hd) 1 else 0; toast(if (hd) "HD picture" else "Fast picture") },
-                    colors = if (hd) IconButtonDefaults.filledTonalIconButtonColors(containerColor = Accent, contentColor = Color.White) else colors) {
+                FilledTonalIconButton(shape = Sharp, onClick = { mouse("scroll", dy = -360) }, colors = colors) { Icon(Icons.Rounded.KeyboardArrowUp, "Scroll up") }
+                FilledTonalIconButton(shape = Sharp, onClick = { mouse("scroll", dy = 360) }, colors = colors) { Icon(Icons.Rounded.KeyboardArrowDown, "Scroll down") }
+                FilledTonalIconButton(shape = Sharp, onClick = { scale = 1f; offset = Offset.Zero }, colors = colors) { Icon(Icons.Rounded.ZoomOutMap, "Fit") }
+                FilledTonalIconButton(shape = Sharp, onClick = { hd = !hd; prefs.laptopQuality = if (hd) 1 else 0; toast(if (hd) "HD picture" else "Fast picture") },
+                    colors = if (hd) IconButtonDefaults.filledTonalIconButtonColors(containerColor = Accent, contentColor = OnAccent) else colors) {
                     Icon(Icons.Rounded.Hd, "Quality")
                 }
-                FilledTonalIconButton(onClick = { keyboard = !keyboard },
-                    colors = if (keyboard) IconButtonDefaults.filledTonalIconButtonColors(containerColor = Accent, contentColor = Color.White) else colors) {
+                FilledTonalIconButton(shape = Sharp, onClick = { keyboard = !keyboard },
+                    colors = if (keyboard) IconButtonDefaults.filledTonalIconButtonColors(containerColor = Accent, contentColor = OnAccent) else colors) {
                     Icon(Icons.Rounded.Keyboard, "Keyboard")
                 }
             }

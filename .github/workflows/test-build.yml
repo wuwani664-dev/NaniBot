@@ -1,0 +1,39 @@
+name: Test APK
+
+# Builds an APK from a work branch. Never touches the "latest" release.
+on:
+  push:
+    branches: [neon-ui]
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.7"
+      - name: Use the newest main build number
+        # Same number as the installed app, so the test APK installs over it and the next main build over the test
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          n=$(gh api "repos/${{ github.repository }}/actions/workflows/build.yml/runs?per_page=1" --jq '.workflow_runs[0].run_number')
+          echo "NANI_BUILD=$n" >> "$GITHUB_ENV"
+          echo "NANI_SUFFIX=-neon${{ github.run_number }}" >> "$GITHUB_ENV"
+      - name: Build
+        run: gradle :app:assembleRelease --no-daemon
+      - name: Rename
+        run: cp app/build/outputs/apk/release/app-release.apk NaniBot-neon-test.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NaniBot-neon-test
+          path: NaniBot-neon-test.apk

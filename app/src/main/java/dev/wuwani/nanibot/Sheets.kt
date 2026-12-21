@@ -19,7 +19,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -28,10 +27,8 @@ import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.Send
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.PlayArrow
-import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ModalBottomSheet
@@ -50,7 +47,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -103,14 +99,14 @@ fun FarmersSheet(api: Api, onStart: (String) -> Unit, onClose: () -> Unit) {
                     CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.dp); Spacer(Modifier.size(12.dp)); Text("Loading farmers…")
                 }
                 f == null -> {
-                    Text("Start a farmer", fontSize = 22.sp)
+                    NeonTitle("Start a farmer", size = 18.sp)
                     for ((title, farmers) in sections!!) {
                         Spacer(Modifier.height(14.dp))
-                        Text(title, color = Muted, fontSize = 13.sp)
+                        Text(title, color = Muted, fontSize = 15.sp)
                         Spacer(Modifier.height(6.dp))
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             for (farmer in farmers) {
-                                FilterChip(selected = farmer.running, onClick = {
+                                NeonChip(selected = farmer.running, onClick = {
                                     values.clear()
                                     farmer.args.forEach { values[it.key] = it.value }
                                     pick = farmer
@@ -122,18 +118,18 @@ fun FarmersSheet(api: Api, onStart: (String) -> Unit, onClose: () -> Unit) {
                 else -> {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         IconButton(onClick = { pick = null }) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back") }
-                        Text(f.name + if (f.running) " (running)" else "", fontSize = 22.sp)
+                        NeonTitle(f.name + if (f.running) " (running)" else "", size = 18.sp)
                     }
                     if (f.args.isEmpty()) Text("No options, just start it.", color = Muted)
                     for (a in f.args) {
                         Spacer(Modifier.height(14.dp))
-                        Text(a.label, color = Muted, fontSize = 13.sp)
+                        Text(a.label, color = Muted, fontSize = 15.sp)
                         Spacer(Modifier.height(6.dp))
                         val v = values[a.key]
                         when (a.type) {
                             "dropdown" -> FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 a.choices.forEachIndexed { i, c ->
-                                    FilterChip(selected = v?.toString() == c, onClick = { values[a.key] = c },
+                                    NeonChip(selected = v?.toString() == c, onClick = { values[a.key] = c },
                                         label = { Text(a.labels.getOrNull(i)?.ifBlank { c } ?: c) })
                                 }
                             }
@@ -142,17 +138,17 @@ fun FarmersSheet(api: Api, onStart: (String) -> Unit, onClose: () -> Unit) {
                                 @Suppress("UNCHECKED_CAST") val list = (v as? List<String>) ?: emptyList()
                                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                     a.choices.forEachIndexed { i, c ->
-                                        FilterChip(selected = c in list, onClick = { values[a.key] = if (c in list) list - c else list + c },
+                                        NeonChip(selected = c in list, onClick = { values[a.key] = if (c in list) list - c else list + c },
                                             label = { Text(a.labels.getOrNull(i)?.ifBlank { c } ?: c) })
                                     }
                                 }
                             }
                             else -> OutlinedTextField(value = v?.toString() ?: "", onValueChange = { values[a.key] = it },
-                                singleLine = true, shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth())
+                                singleLine = true, shape = Sharp, modifier = Modifier.fillMaxWidth())
                         }
                     }
                     Spacer(Modifier.height(20.dp))
-                    Button(onClick = {
+                    NeonButton("Start", Good, onClick = {
                         val parts = mutableListOf("!start", f.name)
                         for (a in f.args) {
                             val v = values[a.key]
@@ -166,9 +162,7 @@ fun FarmersSheet(api: Api, onStart: (String) -> Unit, onClose: () -> Unit) {
                             }
                         }
                         onClose(); onStart(parts.joinToString(" "))
-                    }, modifier = Modifier.fillMaxWidth().height(52.dp), shape = RoundedCornerShape(16.dp)) {
-                        Icon(Icons.Rounded.PlayArrow, null); Spacer(Modifier.size(6.dp)); Text("Start")
-                    }
+                    }, modifier = Modifier.fillMaxWidth().height(52.dp), icon = Icons.Rounded.PlayArrow)
                 }
             }
             Spacer(Modifier.height(24.dp))
@@ -186,29 +180,27 @@ fun DemonsSheet(prefs: Prefs, onStart: (String) -> Unit, onClose: () -> Unit) {
     var diff by remember { mutableStateOf(prefs.demonDiff) }
     ModalBottomSheet(onDismissRequest = onClose) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp).navigationBarsPadding()) {
-            Text("Demons", fontSize = 22.sp)
+            NeonTitle("Demons", size = 18.sp)
             Spacer(Modifier.height(14.dp))
-            Text("Which demons", color = Muted, fontSize = 13.sp)
+            Text("Which demons", color = Muted, fontSize = 15.sp)
             Spacer(Modifier.height(6.dp))
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                for (d in DEMONS) FilterChip(selected = d in picked, onClick = { if (d in picked) picked.remove(d) else picked.add(d) },
+                for (d in DEMONS) NeonChip(selected = d in picked, onClick = { if (d in picked) picked.remove(d) else picked.add(d) },
                     label = { Text(d) })
             }
             Spacer(Modifier.height(14.dp))
-            Text("Difficulty", color = Muted, fontSize = 13.sp)
+            Text("Difficulty", color = Muted, fontSize = 15.sp)
             Spacer(Modifier.height(6.dp))
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                for (d in DIFFS) FilterChip(selected = diff == d, onClick = { diff = d }, label = { Text(d) })
+                for (d in DIFFS) NeonChip(selected = diff == d, onClick = { diff = d }, label = { Text(d) })
             }
             Spacer(Modifier.height(20.dp))
-            Button(onClick = {
+            NeonButton("Start", Good, onClick = {
                 val ordered = DEMONS.filter { it in picked }
-                if (ordered.isEmpty()) return@Button
+                if (ordered.isEmpty()) return@NeonButton
                 prefs.demons = ordered.joinToString(","); prefs.demonDiff = diff
                 onClose(); onStart("!start demon diff=$diff demons=${ordered.joinToString(",")}")
-            }, enabled = picked.isNotEmpty(), modifier = Modifier.fillMaxWidth().height(52.dp), shape = RoundedCornerShape(16.dp)) {
-                Icon(Icons.Rounded.PlayArrow, null); Spacer(Modifier.size(6.dp)); Text("Start")
-            }
+            }, enabled = picked.isNotEmpty(), modifier = Modifier.fillMaxWidth().height(52.dp), icon = Icons.Rounded.PlayArrow)
             Spacer(Modifier.height(24.dp))
         }
     }
@@ -252,8 +244,8 @@ fun LogsSheet(api: Api, onCommand: (String) -> Unit, onClose: () -> Unit) {
     ModalBottomSheet(onDismissRequest = onClose, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
         Column(Modifier.fillMaxWidth().fillMaxHeight(0.92f).padding(horizontal = 16.dp).navigationBarsPadding()) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Logs", fontSize = 22.sp, modifier = Modifier.weight(1f))
-                FilterChip(selected = follow, onClick = { follow = !follow }, label = { Text("Follow") })
+                NeonTitle("Logs", size = 18.sp, modifier = Modifier.weight(1f))
+                NeonChip(selected = follow, onClick = { follow = !follow }, label = { Text("Follow") })
                 IconButton(onClick = {
                     val cm = ctx.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
                     cm.setPrimaryClip(ClipData.newPlainText("logs", lines.joinToString("\n") { it.second }))
@@ -261,13 +253,13 @@ fun LogsSheet(api: Api, onCommand: (String) -> Unit, onClose: () -> Unit) {
             }
             LazyColumn(state = list, modifier = Modifier.weight(1f).fillMaxWidth()) {
                 items(lines, key = { it.first }) {
-                    Text(it.second, fontFamily = FontFamily.Monospace, fontSize = 11.5.sp, lineHeight = 15.sp,
+                    Text(it.second, fontFamily = Mono, fontSize = 11.5.sp, lineHeight = 15.sp,
                         modifier = Modifier.padding(vertical = 1.dp))
                 }
             }
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 8.dp)) {
                 OutlinedTextField(value = command, onValueChange = { command = it }, singleLine = true,
-                    placeholder = { Text("Command, e.g. !status") }, shape = RoundedCornerShape(14.dp),
+                    placeholder = { Text("Command, e.g. !status") }, shape = Sharp,
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
                     keyboardActions = KeyboardActions(onSend = { if (command.isNotBlank()) { onCommand(command.trim()); command = "" } }),
                     modifier = Modifier.weight(1f))

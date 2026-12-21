@@ -19,7 +19,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Article
@@ -42,7 +41,6 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -62,7 +60,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -111,7 +108,7 @@ fun BotScreen(prefs: Prefs, api: Api, active: Boolean, toast: (String) -> Unit) 
 
     Column(Modifier.fillMaxSize()) {
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(16.dp)) {
-            Text("Bot", fontSize = 28.sp, style = MaterialTheme.typography.headlineMedium)
+            NeonTitle("Bot")
             Spacer(Modifier.height(8.dp))
             StatusPill(pillText, pillColor)
             info?.optJSONObject("ram")?.let { RamCard(it) }
@@ -119,7 +116,7 @@ fun BotScreen(prefs: Prefs, api: Api, active: Boolean, toast: (String) -> Unit) 
             Spacer(Modifier.height(12.dp))
 
             Spacer(Modifier.height(16.dp))
-            Text("Farm", color = Muted, fontSize = 13.sp)
+            Text("Farm", color = Muted, fontSize = 15.sp)
             Spacer(Modifier.height(6.dp))
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 ActionButton("Farmers", Icons.Rounded.PlayArrow) { sheet = "farmers" }
@@ -127,13 +124,13 @@ fun BotScreen(prefs: Prefs, api: Api, active: Boolean, toast: (String) -> Unit) 
                 ActionButton(if (paused) "Resume" else "Pause", if (paused) Icons.Rounded.PlayArrow else Icons.Rounded.Pause) {
                     run(if (paused) "!resume" else "!pause")
                 }
-                ActionButton("Stop", Icons.Rounded.Stop) { confirm = "Stop the farmer?" to { run("!stop") } }
+                ActionButton("Stop", Icons.Rounded.Stop, tone = Bad) { confirm = "Stop the farmer?" to { run("!stop") } }
                 ActionButton("Restart farmer", Icons.Rounded.RestartAlt) {
                     confirm = "Restart the farmer with the same options?" to { run("!restartfarmer") }
                 }
             }
             Spacer(Modifier.height(14.dp))
-            Text("Tools", color = Muted, fontSize = 13.sp)
+            Text("Tools", color = Muted, fontSize = 15.sp)
             Spacer(Modifier.height(6.dp))
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 ActionButton("Status", Icons.Rounded.Info) { run("!status", long = true) }
@@ -144,7 +141,7 @@ fun BotScreen(prefs: Prefs, api: Api, active: Boolean, toast: (String) -> Unit) 
                 ActionButton("Refresh", Icons.Rounded.Refresh) { status.poke++ }
             }
             Spacer(Modifier.height(14.dp))
-            Text("Game & AutoFarmers", color = Muted, fontSize = 13.sp)
+            Text("Game & AutoFarmers", color = Muted, fontSize = 15.sp)
             Spacer(Modifier.height(6.dp))
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 fun helper(path: String) = scope.launch {
@@ -175,16 +172,16 @@ fun BotScreen(prefs: Prefs, api: Api, active: Boolean, toast: (String) -> Unit) 
 
             if (status.owner && !unlocked) {
                 Spacer(Modifier.height(14.dp))
-                Text("GitHub", color = Muted, fontSize = 13.sp)
+                Text("GitHub", color = Muted, fontSize = 15.sp)
                 Spacer(Modifier.height(6.dp))
                 ActionButton(if (status.ownerPinSet) "Unlock owner tools" else "Set owner PIN", Icons.Rounded.Lock) { pinDialog = true }
             }
             if (status.owner && unlocked) {
             Spacer(Modifier.height(14.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("GitHub", color = Muted, fontSize = 13.sp, modifier = Modifier.weight(1f))
+                Text("GitHub", color = Muted, fontSize = 15.sp, modifier = Modifier.weight(1f))
                 androidx.compose.material3.TextButton(onClick = { prefs.ownerPin = ""; unlocked = false; toast("Owner tools locked on this phone.") }) {
-                    Text("Lock", fontSize = 13.sp)
+                    Text("Lock", fontSize = 15.sp)
                 }
             }
             Spacer(Modifier.height(6.dp))
@@ -205,8 +202,8 @@ fun BotScreen(prefs: Prefs, api: Api, active: Boolean, toast: (String) -> Unit) 
             job?.let { j ->
                 if (j.optString("name").isNotBlank()) {
                     Spacer(Modifier.height(10.dp))
-                    Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp),
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)) {
+                    Card(Modifier.fillMaxWidth(), shape = Sharp,
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer), border = PanelBorder) {
                         Column(Modifier.padding(14.dp)) {
                             val ok = if (j.isNull("ok")) null else j.optBoolean("ok")
                             StatusPill(
@@ -214,7 +211,7 @@ fun BotScreen(prefs: Prefs, api: Api, active: Boolean, toast: (String) -> Unit) 
                                 when { j.optBoolean("running") -> Accent; ok == true -> Good; else -> Bad })
                             Spacer(Modifier.height(8.dp))
                             Text(j.optString("output").trim().lines().takeLast(8).joinToString("\n"),
-                                fontFamily = FontFamily.Monospace, fontSize = 12.sp)
+                                fontFamily = Mono, fontSize = 12.sp)
                         }
                     }
                 }
@@ -232,13 +229,13 @@ fun BotScreen(prefs: Prefs, api: Api, active: Boolean, toast: (String) -> Unit) 
                 }
             }
             AnimatedVisibility(reply != null) {
-                Card(Modifier.fillMaxWidth().padding(top = 14.dp), shape = RoundedCornerShape(16.dp),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh)) {
+                Card(Modifier.fillMaxWidth().padding(top = 14.dp), shape = Sharp,
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh), border = PanelBorder) {
                     Row(Modifier.padding(start = 14.dp, top = 6.dp, end = 4.dp)) {
-                        Text("Reply", color = Muted, fontSize = 13.sp, modifier = Modifier.weight(1f).padding(top = 10.dp))
+                        Text("Reply", color = Muted, fontSize = 15.sp, modifier = Modifier.weight(1f).padding(top = 10.dp))
                         IconButton(onClick = { reply = null }) { Icon(Icons.Rounded.Close, "Close") }
                     }
-                    Text(reply ?: "", fontFamily = FontFamily.Monospace, fontSize = 13.sp, modifier = Modifier.padding(14.dp, 0.dp, 14.dp, 14.dp))
+                    Text(reply ?: "", fontFamily = Mono, fontSize = 13.sp, modifier = Modifier.padding(14.dp, 0.dp, 14.dp, 14.dp))
                 }
             }
         }
@@ -258,7 +255,7 @@ fun BotScreen(prefs: Prefs, api: Api, active: Boolean, toast: (String) -> Unit) 
             text = {
                 Column {
                     Text(if (setting) "4-12 digits. Needed for Sync and Push friend version, even with the laptop's key."
-                         else "Unlocks Sync and Push friend version on this phone.", color = Muted, fontSize = 13.sp)
+                         else "Unlocks Sync and Push friend version on this phone.", color = Muted, fontSize = 15.sp)
                     Spacer(Modifier.height(8.dp))
                     androidx.compose.material3.OutlinedTextField(value = pin, onValueChange = { v -> pin = v.filter { it.isDigit() }.take(12) },
                         singleLine = true, label = { Text("PIN") },
@@ -291,12 +288,12 @@ fun BotScreen(prefs: Prefs, api: Api, active: Boolean, toast: (String) -> Unit) 
 
 @Composable
 fun InfoCard(title: String, body: String) {
-    Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)) {
+    Card(Modifier.fillMaxWidth(), shape = Sharp,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer), border = PanelBorder) {
         Column(Modifier.padding(14.dp)) {
-            Text(title, color = Muted, fontSize = 13.sp)
+            Text(title, color = Muted, fontSize = 15.sp)
             Spacer(Modifier.height(4.dp))
-            Text(body, fontSize = 14.sp)
+            Text(body, fontSize = 16.sp)
         }
     }
 }
@@ -309,17 +306,17 @@ fun RamCard(ram: JSONObject) {
     val used = ram.optDouble("laptop_used_gb", 0.0)
     val total = ram.optDouble("laptop_total_gb", 0.0)
     Spacer(Modifier.height(12.dp))
-    Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)) {
+    Card(Modifier.fillMaxWidth(), shape = Sharp,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer), border = PanelBorder) {
         Column(Modifier.padding(14.dp)) {
-            Text("Memory", color = Muted, fontSize = 13.sp)
+            Text("Memory", color = Muted, fontSize = 15.sp)
             Spacer(Modifier.height(8.dp))
             if (game > 0) {
                 val frac = if (limit > 0) (game / limit).toFloat().coerceIn(0f, 1f) else 0f
                 RamRow("7DS", "%.1f GB".format(game) + if (limit > 0) " / %.1f GB limit".format(limit) else "",
                     frac, if (frac > 0.9f) Bad else if (frac > 0.75f) Warn else Good)
             } else {
-                Text("7DS isn't running", fontSize = 14.sp)
+                Text("7DS isn't running", fontSize = 16.sp)
             }
             if (total > 0) {
                 Spacer(Modifier.height(10.dp))
@@ -334,13 +331,13 @@ fun RamCard(ram: JSONObject) {
 @Composable
 private fun RamRow(label: String, value: String, frac: Float, color: androidx.compose.ui.graphics.Color) {
     Row {
-        Text(label, fontSize = 14.sp, modifier = Modifier.weight(1f))
-        Text(value, fontSize = 14.sp, color = Muted)
+        Text(label, fontSize = 16.sp, modifier = Modifier.weight(1f))
+        Text(value, fontSize = 16.sp, color = Muted)
     }
     Spacer(Modifier.height(6.dp))
     androidx.compose.material3.LinearProgressIndicator(
         progress = { frac }, color = color, trackColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-        modifier = Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(3.dp)),
+        modifier = Modifier.fillMaxWidth().height(6.dp).clip(Sharp),
     )
 }
 
@@ -357,10 +354,10 @@ fun SessionCard(st: JSONObject) {
     val pots = st.optInt("pots", 0)
     val last = st.optString("last_clear")
     Spacer(Modifier.height(12.dp))
-    Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)) {
+    Card(Modifier.fillMaxWidth(), shape = Sharp,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer), border = PanelBorder) {
         Column(Modifier.padding(14.dp)) {
-            Text("Session · " + st.optString("farmer"), color = Muted, fontSize = 13.sp)
+            Text("Session · " + st.optString("farmer"), color = Muted, fontSize = 15.sp)
             Spacer(Modifier.height(10.dp))
             Row {
                 StatBox("Uptime", "%d:%02d:%02d".format(up / 3600, (up % 3600) / 60, up % 60), Modifier.weight(1f))
@@ -377,12 +374,12 @@ fun SessionCard(st: JSONObject) {
                 Spacer(Modifier.height(8.dp))
                 androidx.compose.material3.LinearProgressIndicator(
                     progress = { rate / 100f }, color = Good, trackColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                    modifier = Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(3.dp)),
+                    modifier = Modifier.fillMaxWidth().height(6.dp).clip(Sharp),
                 )
             }
             if (pots > 0) {
                 Spacer(Modifier.height(8.dp))
-                Text("Stamina pots used: $pots", fontSize = 13.sp, color = Muted)
+                Text("Stamina pots used: $pots", fontSize = 15.sp, color = Muted)
             }
         }
     }
@@ -391,7 +388,7 @@ fun SessionCard(st: JSONObject) {
 @Composable
 private fun StatBox(label: String, value: String, modifier: Modifier, color: androidx.compose.ui.graphics.Color? = null) {
     Column(modifier) {
-        Text(label, fontSize = 12.sp, color = Muted)
+        Text(label, fontSize = 13.sp, color = Muted)
         Text(value, fontSize = 17.sp, color = color ?: MaterialTheme.colorScheme.onSurface)
     }
 }

@@ -19,6 +19,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
+import androidx.compose.material3.Snackbar
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -31,7 +33,11 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.compose.ui.platform.LocalLifecycleOwner
@@ -84,17 +90,23 @@ fun App(prefs: Prefs, api: Api) {
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
-        snackbarHost = { SnackbarHost(snack) },
+        snackbarHost = { SnackbarHost(snack) { Snackbar(it, shape = Sharp, containerColor = Surface2, contentColor = Ink) } },
         bottomBar = {
-            NavigationBar(containerColor = MaterialTheme.colorScheme.surfaceContainer) {
+            NavigationBar(containerColor = Surface1, tonalElevation = 0.dp, modifier = Modifier.drawWithContent {
+                drawContent()
+                drawLine(Line, Offset.Zero, Offset(size.width, 0f), 2.dp.toPx())
+            }) {
                 listOf(Triple("Live", Icons.Rounded.LiveTv, 0), Triple("Farmers", Icons.Rounded.Agriculture, 1),
                     Triple("Bot", Icons.Rounded.SmartToy, 2), Triple("Laptop", Icons.Rounded.Laptop, 3), Triple("Settings", Icons.Rounded.Settings, 4)).forEach { (label, icon, i) ->
-                    NavigationBarItem(selected = tab == i, onClick = { tab = i }, icon = { Icon(icon, label) }, label = { Text(label) })
+                    NavigationBarItem(selected = tab == i, onClick = { tab = i }, icon = { Icon(icon, label) }, label = { Text(label) },
+                        colors = NavigationBarItemDefaults.colors(selectedIconColor = Accent, selectedTextColor = Accent,
+                            indicatorColor = Color.Transparent, unselectedIconColor = Muted, unselectedTextColor = Muted))
                 }
             }
         },
     ) { pad ->
-        Box(Modifier.fillMaxSize().padding(pad)) {
+        // no grid behind the two video screens
+        Box((if (tab == 0 || tab == 3) Modifier else Modifier.neonGrid()).fillMaxSize().padding(pad)) {
             Crossfade(targetState = tab to version, label = "tab") { (t, _) ->
                 when (t) {
                     0 -> LiveScreen(prefs, api, active = resumed, toast = toast)

@@ -111,7 +111,7 @@ fun LiveScreen(prefs: Prefs, api: Api, active: Boolean, toast: (String) -> Unit)
             if (!stream.live) Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 if (status.helperUp != false && prefs.isSet) CircularProgressIndicator(Modifier.size(28.dp), strokeWidth = 3.dp)
                 Spacer(Modifier.height(10.dp))
-                Text(pillText, color = Color.White.copy(alpha = 0.8f), fontSize = 14.sp)
+                Text(pillText, color = Color.White.copy(alpha = 0.8f), fontSize = 16.sp)
                 if (status.helperUp == true && !status.afUp) {
                     Spacer(Modifier.height(10.dp))
                     ActionButton("Open AutoFarmers", Icons.Rounded.PowerSettingsNew) {
@@ -123,17 +123,17 @@ fun LiveScreen(prefs: Prefs, api: Api, active: Boolean, toast: (String) -> Unit)
 
             Column(Modifier.align(Alignment.CenterEnd).padding(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 val plain = IconButtonDefaults.filledTonalIconButtonColors(containerColor = Color.Black.copy(alpha = 0.55f), contentColor = Color.White)
-                val on = IconButtonDefaults.filledTonalIconButtonColors(containerColor = Accent, contentColor = Color.White)
-                FilledTonalIconButton(onClick = { touch = !touch; toast(if (touch) "Touch on" else "Touch off") },
+                val on = IconButtonDefaults.filledTonalIconButtonColors(containerColor = Accent, contentColor = OnAccent)
+                FilledTonalIconButton(shape = Sharp, onClick = { touch = !touch; toast(if (touch) "Touch on" else "Touch off") },
                     colors = if (touch) on else plain) { Icon(Icons.Rounded.TouchApp, "Touch") }
                 if (running.isNotEmpty()) {
-                    FilledTonalIconButton(onClick = {
+                    FilledTonalIconButton(shape = Sharp, onClick = {
                         scope.launch { toast(api.cmd(if (paused) "!resume" else "!pause")); status.poke++ }
                     }, colors = if (paused) on else plain) {
                         Icon(if (paused) Icons.Rounded.PlayArrow else Icons.Rounded.Pause, if (paused) "Resume" else "Pause")
                     }
                 }
-                FilledTonalIconButton(onClick = { keyboard = !keyboard }, colors = if (keyboard) on else plain) {
+                FilledTonalIconButton(shape = Sharp, onClick = { keyboard = !keyboard }, colors = if (keyboard) on else plain) {
                     Icon(Icons.Rounded.Keyboard, "Keyboard")
                 }
             }

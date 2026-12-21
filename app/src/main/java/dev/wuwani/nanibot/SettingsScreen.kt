@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
@@ -44,25 +43,25 @@ fun SettingsScreen(prefs: Prefs, api: Api, onSaved: () -> Unit, toast: (String) 
     }
 
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
-        Text("Settings", fontSize = 28.sp)
+        NeonTitle("Settings")
         Spacer(Modifier.height(4.dp))
-        Text("The laptop's Tailscale IP starts with 100. The key is in scripts\\config\\remote_web_key.txt.", color = Muted, fontSize = 14.sp)
+        Text("The laptop's Tailscale IP starts with 100. The key is in scripts\\config\\remote_web_key.txt.", color = Muted, fontSize = 16.sp)
         Spacer(Modifier.height(16.dp))
         OutlinedTextField(host, { host = it }, label = { Text("Laptop Tailscale IP") }, singleLine = true,
-            shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth(),
+            shape = Sharp, modifier = Modifier.fillMaxWidth(),
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri))
         Spacer(Modifier.height(10.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             OutlinedTextField(port, { port = it }, label = { Text("Bot port") }, singleLine = true,
-                shape = RoundedCornerShape(14.dp), modifier = Modifier.weight(1f),
+                shape = Sharp, modifier = Modifier.weight(1f),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
             OutlinedTextField(helperPort, { helperPort = it }, label = { Text("Helper port") }, singleLine = true,
-                shape = RoundedCornerShape(14.dp), modifier = Modifier.weight(1f),
+                shape = Sharp, modifier = Modifier.weight(1f),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
         }
         Spacer(Modifier.height(10.dp))
         OutlinedTextField(key, { key = it }, label = { Text("Key") }, singleLine = true,
-            shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth())
+            shape = Sharp, modifier = Modifier.fillMaxWidth())
         Spacer(Modifier.height(16.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             OutlinedButton(onClick = {
@@ -79,14 +78,14 @@ fun SettingsScreen(prefs: Prefs, api: Api, onSaved: () -> Unit, toast: (String) 
                         if (!helper.ok && helper.code == 0 && bot.ok) "\n\nHelper blocked: run install_phone_helper.bat as administrator on the laptop."
                         else if (!bot.ok && helper.ok) "\n\nAutoFarmers is closed (the Bot tab can open it)." else "") to (if (ok) Good else Warn)
                 }
-            }, shape = RoundedCornerShape(14.dp), modifier = Modifier.weight(1f).height(50.dp)) { Text("Test") }
-            Button(onClick = { save(); toast("Saved"); onSaved() }, shape = RoundedCornerShape(14.dp),
+            }, shape = Sharp, modifier = Modifier.weight(1f).height(50.dp)) { Text("Test") }
+            Button(onClick = { save(); toast("Saved"); onSaved() }, shape = Sharp,
                 modifier = Modifier.weight(1f).height(50.dp)) { Text("Save") }
         }
         result?.let { (t, c) ->
             Spacer(Modifier.height(14.dp))
             StatusPill(t.lineSequence().first(), c)
-            if ('\n' in t) { Spacer(Modifier.height(8.dp)); Text(t.substringAfter('\n'), fontSize = 14.sp) }
+            if ('\n' in t) { Spacer(Modifier.height(8.dp)); Text(t.substringAfter('\n'), fontSize = 16.sp) }
         }
         Spacer(Modifier.height(24.dp))
         val ctx = androidx.compose.ui.platform.LocalContext.current
@@ -99,7 +98,7 @@ fun SettingsScreen(prefs: Prefs, api: Api, onSaved: () -> Unit, toast: (String) 
         Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text("Status in notification bar")
-                Text("What it's farming, won / lost, time, with Pause and Stop", color = Muted, fontSize = 13.sp)
+                Text("What it's farming, won / lost, time, with Pause and Stop", color = Muted, fontSize = 15.sp)
             }
             androidx.compose.material3.Switch(checked = notif, onCheckedChange = { on ->
                 notif = on; prefs.statusNotif = on
@@ -108,6 +107,6 @@ fun SettingsScreen(prefs: Prefs, api: Api, onSaved: () -> Unit, toast: (String) 
             })
         }
         Spacer(Modifier.height(28.dp))
-        Text("NaniBot ${BuildConfigLite.version}", color = Muted, fontSize = 12.sp)
+        Text("NaniBot ${BuildConfigLite.version}", color = Muted, fontSize = 13.sp)
     }
 }
