@@ -34,6 +34,7 @@ import androidx.compose.material.icons.rounded.PowerSettingsNew
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.RestartAlt
 import androidx.compose.material.icons.rounded.Stop
+import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Sync
 import androidx.compose.material.icons.rounded.TouchApp
 import androidx.compose.material.icons.rounded.Whatshot
@@ -78,6 +79,8 @@ fun BotScreen(prefs: Prefs, api: Api, active: Boolean, toast: (String) -> Unit) 
     var reply by remember { mutableStateOf<String?>(null) }
     var sheet by remember { mutableStateOf("") }  // "", "farmers", "demons", "logs"
     var confirm by remember { mutableStateOf<Pair<String, () -> Unit>?>(null) }
+    var unlocked by remember { mutableStateOf(prefs.ownerPin.isNotBlank()) }
+    var pinDialog by remember { mutableStateOf(false) }
     var job by remember { mutableStateOf<JSONObject?>(null) }
     var jobPoke by remember { mutableStateOf(0) }
     val jobRunning = job?.optBoolean("running") == true
@@ -135,7 +138,7 @@ fun BotScreen(prefs: Prefs, api: Api, active: Boolean, toast: (String) -> Unit) 
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 ActionButton("Status", Icons.Rounded.Info) { run("!status", long = true) }
                 ActionButton("Logs", Icons.AutoMirrored.Rounded.Article) { sheet = "logs" }
-                if (status.owner) ActionButton("Update & restart", Icons.Rounded.Sync) {
+                if (status.owner && unlocked) ActionButton("Update & restart", Icons.Rounded.Sync) {
                     confirm = "Sync from GitHub, restart AutoFarmers and resume the same farmer?" to { run("!update") }
                 }
                 ActionButton("Refresh", Icons.Rounded.Refresh) { status.poke++ }
@@ -170,9 +173,20 @@ fun BotScreen(prefs: Prefs, api: Api, active: Boolean, toast: (String) -> Unit) 
                 }
             }
 
-            if (status.owner) {
+            if (status.owner && !unlocked) {
+                Spacer(Modifier.height(14.dp))
+                Text("GitHub", color = Muted, fontSize = 13.sp)
+                Spacer(Modifier.height(6.dp))
+                ActionButton(if (status.ownerPinSet) "Unlock owner tools" else "Set owner PIN", Icons.Rounded.Lock) { pinDialog = true }
+            }
+            if (status.owner && unlocked) {
             Spacer(Modifier.height(14.dp))
-            Text("GitHub", color = Muted, fontSize = 13.sp)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("GitHub", color = Muted, fontSize = 13.sp, modifier = Modifier.weight(1f))
+                androidx.compose.material3.TextButton(onClick = { prefs.ownerPin = ""; unlocked = false; toast("Owner tools locked on this phone.") }) {
+                    Text("Lock", fontSize = 13.sp)
+                }
+            }
             Spacer(Modifier.height(6.dp))
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 ActionButton("Sync laptop ↔ PC", Icons.Rounded.Sync, enabled = !jobRunning) {
@@ -234,6 +248,39 @@ fun BotScreen(prefs: Prefs, api: Api, active: Boolean, toast: (String) -> Unit) 
         "farmers" -> FarmersSheet(api, onStart = { run(it) }, onClose = { sheet = "" })
         "demons" -> DemonsSheet(prefs, onStart = { run(it) }, onClose = { sheet = "" })
         "logs" -> LogsSheet(api, onCommand = { run(it, long = true) }, onClose = { sheet = "" })
+    }
+    if (pinDialog) {
+        var pin by remember { mutableStateOf("") }
+        var busy by remember { mutableStateOf(false) }
+        val setting = !status.ownerPinSet
+        AlertDialog(onDismissRequest = { pinDialog = false },
+            title = { Text(if (setting) "Set owner PIN" else "Owner PIN") },
+            text = {
+                Column {
+                    Text(if (setting) "4-12 digits. Needed for Sync and Push friend version, even with the laptop's key."
+                         else "Unlocks Sync and Push friend version on this phone.", color = Muted, fontSize = 13.sp)
+                    Spacer(Modifier.height(8.dp))
+                    androidx.compose.material3.OutlinedTextField(value = pin, onValueChange = { v -> pin = v.filter { it.isDigit() }.take(12) },
+                        singleLine = true, label = { Text("PIN") },
+                        visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(),
+                        keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.NumberPassword))
+                }
+            },
+            confirmButton = {
+                androidx.compose.material3.TextButton(enabled = pin.length >= 4 && !busy, onClick = {
+                    busy = true
+                    scope.launch {
+                        val r = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                            api.tryPost(if (setting) "/owner/set_pin" else "/owner/check", JSONObject().put("pin", pin), helper = true, timeoutMs = 10000)
+                        }
+                        busy = false
+                        val msg = if (r.code == 0) "Couldn't reach the laptop." else r.json().optString("msg", "Error ${r.code}")
+                        toast(msg)
+                        if (r.ok) { prefs.ownerPin = pin; unlocked = true; pinDialog = false; status.poke++ }
+                    }
+                }) { Text(if (setting) "Set" else "Unlock") }
+            },
+            dismissButton = { androidx.compose.material3.TextButton(onClick = { pinDialog = false }) { Text("Cancel") } })
     }
     confirm?.let { (q, action) ->
         AlertDialog(onDismissRequest = { confirm = null }, text = { Text(q) },

@@ -18,6 +18,7 @@ class Api(private val prefs: Prefs) {
         c.connectTimeout = timeoutMs
         c.readTimeout = timeoutMs
         c.setRequestProperty("X-Key", prefs.key)
+        if (prefs.ownerPin.isNotBlank()) c.setRequestProperty("X-Owner-Pin", prefs.ownerPin)
         c.useCaches = false
         return c
     }

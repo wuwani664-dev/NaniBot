@@ -28,6 +28,10 @@ class Prefs(ctx: Context) {
         get() = sp.getString("demonDiff", "chaos") ?: "chaos"
         set(v) = sp.edit().putString("demonDiff", v).apply()
 
+    var ownerPin: String  // owner tools PIN (Sync / Push friend version), remembered on this phone after unlocking
+        get() = sp.getString("ownerPin", "") ?: ""
+        set(v) = sp.edit().putString("ownerPin", v).apply()
+
     var statusNotif: Boolean  // farming status in the notification bar
         get() = sp.getBoolean("statusNotif", true)
         set(v) = sp.edit().putBoolean("statusNotif", v).apply()
