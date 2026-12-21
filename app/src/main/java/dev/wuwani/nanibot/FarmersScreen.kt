@@ -253,7 +253,7 @@ private fun RunningBar(api: Api, status: BotStatus, farmers: List<JSONObject>, o
             FarmerImage(api, icon, Modifier.size(40.dp).clip(Sharp))
             Spacer(Modifier.width(10.dp))
             Column(Modifier.weight(1f)) {
-                Text(name, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(name, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 Text(sub, color = if (status.paused) Warn else Muted, fontSize = 15.sp)
             }
             NeonIconButton(if (status.paused) Icons.Rounded.PlayArrow else Icons.Rounded.Pause, if (status.paused) "Resume" else "Pause", onClick = onPause)
@@ -297,7 +297,7 @@ private fun FarmerList(api: Api, catalog: JSONObject, running: List<String>, onO
                         FarmerImage(api, f.optString("icon").ifBlank { null }, Modifier.size(34.dp).clip(Sharp))
                         Spacer(Modifier.width(12.dp))
                         Text(name, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        if (on) Text("RUNNING", color = Good, fontSize = 13.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
+                        if (on) Text("RUNNING", modifier = Modifier.padding(start = 10.dp), color = Good, fontSize = 13.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
                     }
                 }
             }
@@ -389,6 +389,7 @@ private fun SetupTab(args: List<JSONObject>, values: MutableMap<String, Any>, en
             when (a.optString("type")) {
                 "checkbox" -> Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(label, modifier = Modifier.weight(1f))
+                    Spacer(Modifier.width(10.dp))
                     NeonSwitch(checked = values[key] == true, onCheckedChange = { values[key] = it }, enabled = enabled && !locked)
                 }
                 "dropdown", "multiselect" -> Column(Modifier.padding(vertical = 8.dp)) {

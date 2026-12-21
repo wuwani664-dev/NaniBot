@@ -41,6 +41,7 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
@@ -92,6 +93,9 @@ fun App(prefs: Prefs, api: Api) {
         onDispose { owner.lifecycle.removeObserver(obs) }
     }
 
+    // five labels side by side: they grow only a little with the phone's text size, so all stay the same size
+    val labelSize = with(LocalDensity.current) { (13 * fontScale.coerceAtMost(1.1f)).dp.toSp() }
+
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         snackbarHost = { SnackbarHost(snack) { Snackbar(it, shape = Sharp, containerColor = Surface2, contentColor = Ink) } },
@@ -102,7 +106,7 @@ fun App(prefs: Prefs, api: Api) {
             }) {
                 listOf(Triple("Live", Icons.Rounded.LiveTv, 0), Triple("Farmers", Icons.Rounded.Agriculture, 1),
                     Triple("Bot", Icons.Rounded.SmartToy, 2), Triple("Laptop", Icons.Rounded.Laptop, 3), Triple("Settings", Icons.Rounded.Settings, 4)).forEach { (label, icon, i) ->
-                    NavigationBarItem(selected = tab == i, onClick = { tab = i }, icon = { Icon(icon, label) }, label = { Text(label, maxLines = 1, modifier = Modifier.shrinkToFit()) },
+                    NavigationBarItem(selected = tab == i, onClick = { tab = i }, icon = { Icon(icon, label) }, label = { Text(label, fontSize = labelSize, maxLines = 1, modifier = Modifier.shrinkToFit()) },
                         colors = NavigationBarItemDefaults.colors(selectedIconColor = Accent, selectedTextColor = Accent,
                             indicatorColor = Color.Transparent, unselectedIconColor = Muted, unselectedTextColor = Muted))
                 }

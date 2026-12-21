@@ -110,9 +110,9 @@ fun Dp.withText(): Dp = this * LocalDensity.current.fontScale.coerceIn(1f, 1.5f)
 @Composable
 fun NeonTitle(text: String, modifier: Modifier = Modifier, size: TextUnit = 22.sp) {
     Text(buildAnnotatedString {
-        withStyle(SpanStyle(color = Magenta)) { append("// ") }
+        withStyle(SpanStyle(color = Magenta)) { append("//\u00A0") }
         append(text.uppercase())
-    }, modifier = modifier, color = Accent, fontFamily = Orbitron, fontWeight = FontWeight.ExtraBold,
+    }, modifier = if (' ' in text) modifier else modifier.shrinkToFit(), color = Accent, fontFamily = Orbitron, fontWeight = FontWeight.ExtraBold,
         fontSize = size, lineHeight = size * 1.25f, letterSpacing = 1.5.sp)
 }
 
