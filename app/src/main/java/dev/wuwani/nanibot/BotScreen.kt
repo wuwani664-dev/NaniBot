@@ -135,7 +135,7 @@ fun BotScreen(prefs: Prefs, api: Api, active: Boolean, toast: (String) -> Unit) 
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 ActionButton("Status", Icons.Rounded.Info) { run("!status", long = true) }
                 ActionButton("Logs", Icons.AutoMirrored.Rounded.Article) { sheet = "logs" }
-                ActionButton("Update & restart", Icons.Rounded.Sync) {
+                if (status.owner) ActionButton("Update & restart", Icons.Rounded.Sync) {
                     confirm = "Sync from GitHub, restart AutoFarmers and resume the same farmer?" to { run("!update") }
                 }
                 ActionButton("Refresh", Icons.Rounded.Refresh) { status.poke++ }
@@ -170,6 +170,7 @@ fun BotScreen(prefs: Prefs, api: Api, active: Boolean, toast: (String) -> Unit) 
                 }
             }
 
+            if (status.owner) {
             Spacer(Modifier.height(14.dp))
             Text("GitHub", color = Muted, fontSize = 13.sp)
             Spacer(Modifier.height(6.dp))
@@ -185,6 +186,7 @@ fun BotScreen(prefs: Prefs, api: Api, active: Boolean, toast: (String) -> Unit) 
                         scope.launch { toast(api.postMsg("/job/friend", JSONObject(), helper = true)); jobPoke++ }
                     }
                 }
+            }
             }
             job?.let { j ->
                 if (j.optString("name").isNotBlank()) {
