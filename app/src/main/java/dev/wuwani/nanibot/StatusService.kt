@@ -5,12 +5,15 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
+import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.content.pm.PackageManager
 import android.content.pm.ServiceInfo
 import android.os.Build
 import android.os.IBinder
+import android.os.PowerManager
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
@@ -18,14 +21,15 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import org.json.JSONObject
 
 /**
  * Keeps "what is farming" in the notification bar: the farmer, won / lost, time, last clear, with Pause and Stop.
- * Asks the laptop every 15 s. Turned on/off in Settings ("Status in notification bar").
+ * Asks the laptop every 15 s; with the screen off only every 5 minutes, and right away when it turns on. Turned on/off in Settings ("Status in notification bar").
  */
 class StatusService : Service() {
 
@@ -40,11 +44,12 @@ class StatusService : Service() {
         fun canNotify(ctx: Context): Boolean = Build.VERSION.SDK_INT < 33 ||
             ContextCompat.checkSelfPermission(ctx, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
 
+        fun wanted(ctx: Context): Boolean = Prefs(ctx).let { it.statusNotif && it.isSet } && canNotify(ctx)
+
         /** Start (or refresh) when it's switched on and the laptop is set up; stop otherwise. */
         fun sync(ctx: Context) {
-            val prefs = Prefs(ctx)
             val intent = Intent(ctx, StatusService::class.java)
-            if (prefs.statusNotif && prefs.isSet && canNotify(ctx)) {
+            if (wanted(ctx)) {
                 try { ContextCompat.startForegroundService(ctx, intent.setAction(ACTION_REFRESH)) } catch (e: Exception) { }
             } else ctx.stopService(intent)
         }
@@ -55,6 +60,10 @@ class StatusService : Service() {
     private lateinit var api: Api
     private var paused = false
     private var started = false
+    private val wake = Channel<Unit>(Channel.CONFLATED)
+    private val screen = object : BroadcastReceiver() {
+        override fun onReceive(c: Context, i: Intent) { wake.trySend(Unit) }
+    }
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -63,6 +72,7 @@ class StatusService : Service() {
         Tailnet.init(this)
         prefs = Prefs(this)
         api = Api(prefs)
+        registerReceiver(screen, IntentFilter(Intent.ACTION_SCREEN_ON))
         val nm = getSystemService(NotificationManager::class.java)
         if (Build.VERSION.SDK_INT >= 26) {
             nm.createNotificationChannel(NotificationChannel(CHANNEL, "Farming status", NotificationManager.IMPORTANCE_LOW).apply {
@@ -91,7 +101,8 @@ class StatusService : Service() {
                 while (isActive) {
                     if (!prefs.statusNotif || !prefs.isSet) { stopSelf(); break }
                     refresh()
-                    delay(15000)
+                    val on = getSystemService(PowerManager::class.java).isInteractive
+                    withTimeoutOrNull(if (on) 15_000L else 300_000L) { wake.receive() }
                 }
             }
         }
@@ -100,6 +111,8 @@ class StatusService : Service() {
 
     override fun onDestroy() {
         scope.cancel()
+        unregisterReceiver(screen)
+        Tailnet.restSoon()
         super.onDestroy()
     }
 

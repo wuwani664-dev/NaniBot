@@ -77,7 +77,7 @@ object Tailnet {
             token = Tunnel.proxyToken()
             port = Tunnel.proxyPort().toInt()
             watchNetwork()
-            Handler(Looper.getMainLooper()).postDelayed({ prefs.tunnelStarting = false }, 15000)
+            main.postDelayed({ prefs.tunnelStarting = false }, 15000)
         } catch (e: Exception) { prefs.tunnelStarting = false; throw e }
     }
 
@@ -96,6 +96,29 @@ object Tailnet {
             }
             override fun onLost(network: Network) { last = null; changed() }
         })
+    }
+
+    // ---- battery: no tunnel while nothing needs it ----
+    private val main = Handler(Looper.getMainLooper())
+    @Volatile private var visible = false
+    private val rest = Runnable { thread { restNow() } }
+
+    /** NaniBot came to the front or left it. */
+    fun visible(now: Boolean) {
+        visible = now
+        if (now) {
+            main.removeCallbacks(rest)
+            if (prefs.builtIn) thread { try { ensure(); Tunnel.networkChanged() } catch (e: Throwable) { } }
+        } else restSoon()
+    }
+
+    /** Disconnects in 2 minutes, unless NaniBot is open again or the status notification needs the tunnel. */
+    fun restSoon() { main.removeCallbacks(rest); main.postDelayed(rest, 120_000) }
+
+    @Synchronized private fun restNow() {
+        if (visible || port == 0 || StatusService.wanted(app)) return
+        val signedIn = try { JSONObject(Tunnel.status()).optString("state") == "Running" } catch (e: Throwable) { true }
+        if (signedIn) halt() else restSoon()  // stopping during the sign-in in the browser would break its link
     }
 
     @Synchronized private fun halt() { if (used) Tunnel.stop(); port = 0 }

@@ -68,6 +68,10 @@ class MainActivity : ComponentActivity() {
         setContent { NaniTheme { App(prefs, api) } }
     }
 
+    override fun onStart() { super.onStart(); Tailnet.visible(true) }
+
+    override fun onStop() { super.onStop(); Tailnet.visible(false) }
+
     override fun onResume() {
         super.onResume()
         StatusService.sync(this)
