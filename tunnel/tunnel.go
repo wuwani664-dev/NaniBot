@@ -7,14 +7,14 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"io"
 	"net"
-	"net/http"
 	"net/netip"
 	"os"
 	"regexp"
+	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"tailscale.com/client/local"
@@ -46,9 +46,10 @@ type netInfo struct {
 }
 
 var (
-	mu     sync.Mutex // guards srv, client and stateDir
+	mu     sync.Mutex // guards srv, client, web and state
 	srv    *tsnet.Server
 	client *local.Client
+	web    *proxy
 	state  string
 
 	logMu   sync.Mutex
@@ -136,8 +137,62 @@ func Start(dir string, h Host) error {
 		s.Close()
 		return err
 	}
-	srv, client, state = s, c, dir
+	w, err := newProxy(dialer(s, c), 5*time.Second, logf)
+	if err != nil {
+		s.Close()
+		return err
+	}
+	srv, client, web, state = s, c, w, dir
 	return nil
+}
+
+// dialer reaches the tailnet. Right after the start it waits until the tunnel is up.
+func dialer(s *tsnet.Server, c *local.Client) dialFunc {
+	var ready atomic.Bool
+	return func(ctx context.Context, network, addr string) (net.Conn, error) {
+		for !ready.Load() {
+			st, err := c.StatusWithoutPeers(ctx)
+			if err == nil && st.BackendState == ipn.Running.String() {
+				ready.Store(true)
+				break
+			}
+			if err == nil && st.AuthURL != "" {
+				return nil, errLogin
+			}
+			select {
+			case <-ctx.Done():
+				return nil, errors.New("tunnel isn't up yet")
+			case <-time.After(200 * time.Millisecond):
+			}
+		}
+		conn, err := s.Dial(ctx, network, addr)
+		if err != nil {
+			ready.Store(false) // check the sign-in again next time
+		}
+		return conn, err
+	}
+}
+
+// ProxyPort is the port on 127.0.0.1 that leads into the tunnel; 0 = off.
+func ProxyPort() int {
+	mu.Lock()
+	defer mu.Unlock()
+	if web == nil {
+		return 0
+	}
+	_, port, _ := net.SplitHostPort(web.addr)
+	n, _ := strconv.Atoi(port)
+	return n
+}
+
+// ProxyToken has to be sent as X-Tunnel-Token with every request.
+func ProxyToken() string {
+	mu.Lock()
+	defer mu.Unlock()
+	if web == nil {
+		return ""
+	}
+	return web.token
 }
 
 // Stop disconnects. The sign-in is kept.
@@ -145,8 +200,9 @@ func Stop() {
 	mu.Lock()
 	defer mu.Unlock()
 	if srv != nil {
+		web.close()
 		srv.Close()
-		srv, client = nil, nil
+		srv, client, web = nil, nil, nil
 	}
 }
 
@@ -191,33 +247,6 @@ func Status() string {
 	}
 	b, _ := json.Marshal(out)
 	return string(b)
-}
-
-// Probe asks the laptop for url through the tunnel and returns the HTTP code; 0 = couldn't reach it.
-func Probe(url, key string) int {
-	mu.Lock()
-	s := srv
-	mu.Unlock()
-	if s == nil {
-		return 0
-	}
-	ctx, cancel := context.WithTimeout(context.Background(), 12*time.Second)
-	defer cancel()
-	req, err := http.NewRequestWithContext(ctx, "GET", url, nil)
-	if err != nil {
-		return 0
-	}
-	req.Header.Set("X-Key", key)
-	hc := s.HTTPClient()
-	defer hc.CloseIdleConnections()
-	res, err := hc.Do(req)
-	if err != nil {
-		logf("test: %v", err)
-		return 0
-	}
-	defer res.Body.Close()
-	io.Copy(io.Discard, io.LimitReader(res.Body, 1<<20))
-	return res.StatusCode
 }
 
 // Route says how the laptop at ip is reached: "direct", "relay fra", or "" when unknown.

@@ -1,7 +1,12 @@
 package dev.wuwani.nanibot
 
+import android.app.ActivityManager
+import android.app.ApplicationExitInfo
 import android.content.Context
 import android.net.ConnectivityManager
+import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -11,13 +16,19 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
-import java.io.File
+import java.io.IOException
+import java.net.HttpURLConnection
 import java.net.Inet4Address
+import java.net.InetSocketAddress
 import java.net.NetworkInterface
+import java.net.Proxy
+import java.net.URL
+import kotlin.concurrent.thread
 
 /**
  * NaniBot's own Tailscale connection (the Go code in /tunnel). The phone shows up in Tailscale as "nanibot".
- * Test phase: only the Settings test uses it; the rest of the app still goes through the Tailscale app.
+ * Every request to the laptop goes through [open]: into the tunnel when it's switched on in Settings,
+ * otherwise the normal way (through the Tailscale app).
  */
 object Tailnet {
     data class Status(val state: String = "Off", val url: String = "", val ip: String = "") {
@@ -27,23 +38,80 @@ object Tailnet {
 
     var status by mutableStateOf(Status())
         private set
-    private var used = false  // the Go library is only loaded once it's needed
+    var needsLogin by mutableStateOf(false)  // the last request failed because the sign-in is missing or ran out
+        private set
 
-    /** Connects; gives back an error text, or null when it started. */
-    suspend fun start(ctx: Context): String? = withContext(Dispatchers.IO) {
-        val app = ctx.applicationContext
+    private lateinit var app: Context
+    private lateinit var prefs: Prefs
+    @Volatile private var used = false  // the Go library is only loaded once it's needed
+    @Volatile private var port = 0
+    @Volatile private var token = ""
+
+    /** Call first, from every place Android can start NaniBot. Starts the tunnel when it's switched on. */
+    @Synchronized fun init(ctx: Context) {
+        if (::app.isInitialized) return
+        app = ctx.applicationContext
+        prefs = Prefs(app)
+        if (prefs.tunnelStarting) {
+            prefs.tunnelStarting = false
+            if (lastExitWasCrash()) { prefs.builtIn = false; prefs.tunnelCrashed = true }  // never crash again and again
+        }
+        if (prefs.builtIn) thread { try { ensure() } catch (e: Throwable) { } }
+    }
+
+    private fun lastExitWasCrash(): Boolean {
+        if (Build.VERSION.SDK_INT < 30) return true
+        val last = app.getSystemService(ActivityManager::class.java).getHistoricalProcessExitReasons(null, 0, 1).firstOrNull()
+        return last?.reason in listOf(ApplicationExitInfo.REASON_CRASH, ApplicationExitInfo.REASON_CRASH_NATIVE, ApplicationExitInfo.REASON_ANR)
+    }
+
+    /** Starts the tunnel if it isn't running. */
+    @Synchronized private fun ensure() {
+        if (port != 0 || !prefs.builtIn) return
+        prefs.tunnelStarting = true
+        used = true
         try {
-            used = true
-            // noBackupFilesDir: the sign-in belongs to this phone, so it stays out of Google backups
-            Tunnel.start(File(app.noBackupFilesDir, "tailnet").path, NetworkInfo(app))
-            null
-        } catch (e: Throwable) { e.message ?: e.toString() }
+            Tunnel.start(prefs.tailnetDir, NetworkInfo(app))
+            token = Tunnel.proxyToken()
+            port = Tunnel.proxyPort().toInt()
+            Handler(Looper.getMainLooper()).postDelayed({ prefs.tunnelStarting = false }, 15000)
+        } catch (e: Exception) { prefs.tunnelStarting = false; throw e }
+    }
+
+    @Synchronized private fun halt() { if (used) Tunnel.stop(); port = 0 }
+
+    /** Connection to the laptop, not sent yet. Set the timeouts with [timeouts] and call [check] before reading it. */
+    fun open(url: String): HttpURLConnection {
+        if (!prefs.builtIn) return URL(url).openConnection() as HttpURLConnection
+        ensure()
+        val c = URL(url).openConnection(Proxy(Proxy.Type.HTTP, InetSocketAddress("127.0.0.1", port))) as HttpURLConnection
+        c.setRequestProperty("X-Tunnel-Token", token)
+        return c
+    }
+
+    /** Through the tunnel, reaching the laptop counts as waiting for the answer. */
+    fun timeouts(c: HttpURLConnection, connectMs: Int, readMs: Int) {
+        c.connectTimeout = connectMs
+        c.readTimeout = if (prefs.builtIn) readMs + 3000 else readMs
+    }
+
+    /** Throws when the tunnel couldn't reach the laptop. */
+    fun check(c: HttpURLConnection) {
+        val error = c.getHeaderField("X-Tunnel-Error")
+        needsLogin = error == "login"
+        if (error != null) { c.errorStream?.close(); throw IOException("tunnel: $error") }
+    }
+
+    /** Switches between the built-in connection and the Tailscale app; gives back an error text, or null. */
+    suspend fun use(on: Boolean): String? = withContext(Dispatchers.IO) {
+        prefs.builtIn = on
+        prefs.tunnelCrashed = false
+        needsLogin = false
+        try { if (on) ensure() else halt(); null } catch (e: Throwable) { e.message ?: e.toString() }
     }.also { refresh() }
 
-    suspend fun stop() { withContext(Dispatchers.IO) { if (used) Tunnel.stop() }; refresh() }
-
     suspend fun signOut(): String? = withContext(Dispatchers.IO) {
-        try { Tunnel.signOut(); null } catch (e: Exception) { e.message ?: e.toString() }
+        try { Tunnel.signOut(); prefs.builtIn = false; halt(); null } catch (e: Exception) { e.message ?: e.toString() }
     }.also { refresh() }
 
     suspend fun refresh() {
@@ -54,12 +122,11 @@ object Tailnet {
                 Status(j.optString("state", "Off"), j.optString("url"), j.optString("ip"))
             } catch (e: Throwable) { Status() }
         }
+        if (status.connected) needsLogin = false
     }
 
-    /** HTTP code from the laptop through the built-in connection; 0 = not reachable. */
-    suspend fun probe(url: String, key: String): Int = withContext(Dispatchers.IO) { Tunnel.probe(url, key).toInt() }
-
-    suspend fun route(ip: String): String = withContext(Dispatchers.IO) { Tunnel.route(ip) }
+    /** "direct", "relay waw", or "" when unknown. */
+    suspend fun route(ip: String): String = withContext(Dispatchers.IO) { if (used) Tunnel.route(ip) else "" }
 
     fun log(): String = if (used) Tunnel.log() else ""
 

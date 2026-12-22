@@ -2,7 +2,6 @@ package dev.wuwani.nanibot
 
 import org.json.JSONObject
 import java.net.HttpURLConnection
-import java.net.URL
 
 /** Small HTTP client for the laptop: AutoFarmers' page server and the always-on helper. */
 class Api(private val prefs: Prefs) {
@@ -14,9 +13,8 @@ class Api(private val prefs: Prefs) {
 
     private fun open(path: String, helper: Boolean, timeoutMs: Int): HttpURLConnection {
         val port = if (helper) prefs.helperPort else prefs.port
-        val c = URL("http://${prefs.host}:$port$path").openConnection() as HttpURLConnection
-        c.connectTimeout = timeoutMs
-        c.readTimeout = timeoutMs
+        val c = Tailnet.open("http://${prefs.host}:$port$path")
+        Tailnet.timeouts(c, timeoutMs, timeoutMs)
         c.setRequestProperty("X-Key", prefs.key)
         if (prefs.ownerPin.isNotBlank()) c.setRequestProperty("X-Owner-Pin", prefs.ownerPin)
         c.useCaches = false
@@ -26,6 +24,7 @@ class Api(private val prefs: Prefs) {
     private fun read(c: HttpURLConnection): Result {
         return try {
             val code = c.responseCode
+            Tailnet.check(c)
             val stream = if (code in 200..299) c.inputStream else c.errorStream
             Result(code, stream?.use { it.readBytes() } ?: ByteArray(0))
         } finally {
@@ -60,7 +59,7 @@ suspend fun Api.postMsg(path: String, data: JSONObject, helper: Boolean = false,
     kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
         val r = tryPost(path, data, helper, timeoutMs)
         when {
-            r.code == 0 -> "Couldn't reach the laptop."
+            r.code == 0 -> if (Tailnet.needsLogin) "Sign in to Tailscale again in Settings." else "Couldn't reach the laptop."
             r.code == 403 -> "Wrong key - check Settings."
             else -> r.json().optString("msg", "Error ${r.code}")
         }

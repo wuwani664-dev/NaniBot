@@ -54,7 +54,7 @@ fun LiveScreen(prefs: Prefs, api: Api, active: Boolean, toast: (String) -> Unit)
         status.afUp -> "Game window not visible" to Warn
         status.helperUp == true -> "AutoFarmers is closed" to Warn
         stream.failCode == 403 -> "Wrong key" to Bad
-        status.helperUp == false -> "Laptop unreachable" to Bad
+        status.helperUp == false -> (if (Tailnet.needsLogin) "Sign in to Tailscale (Settings)" else "Laptop unreachable") to Bad
         else -> "Connecting…" to Muted
     }
 

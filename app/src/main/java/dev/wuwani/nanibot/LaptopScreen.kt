@@ -149,6 +149,7 @@ fun LaptopScreen(prefs: Prefs, api: Api, active: Boolean, toast: (String) -> Uni
             if (!stream.live) NoSignal(when {
                 !prefs.isSet -> "Set up the laptop in Settings"
                 stream.failCode == 403 -> "Wrong key - check Settings"
+                stream.failCode == 0 && Tailnet.needsLogin -> "Sign in to Tailscale again in Settings"
                 stream.failCode == 0 -> "Can't reach the laptop's helper\n(asleep, Tailscale off, or firewall)"
                 else -> "Connecting…"
             }, busy = prefs.isSet && stream.failCode != 0)

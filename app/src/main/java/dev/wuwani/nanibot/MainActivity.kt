@@ -55,6 +55,7 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge(SystemBarStyle.dark(Bg.toArgb()), SystemBarStyle.dark(Bg.toArgb()))
         super.onCreate(savedInstanceState)
         BuildConfigLite.version = try { packageManager.getPackageInfo(packageName, 0).versionName ?: "" } catch (e: Exception) { "" }
+        Tailnet.init(this)
         val prefs = Prefs(this)
         val api = Api(prefs)
         // Status in the notification bar: Android 13+ asks once for permission to show notifications

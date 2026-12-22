@@ -36,6 +36,19 @@ class Prefs(ctx: Context) {
         get() = sp.getBoolean("statusNotif", true)
         set(v) = sp.edit().putBoolean("statusNotif", v).apply()
 
+    var builtIn: Boolean  // NaniBot's own Tailscale connection; on already for whoever signed in with the test version
+        get() = sp.getBoolean("builtIn", java.io.File(tailnetDir).exists())
+        set(v) = sp.edit().putBoolean("builtIn", v).apply()
+    var tunnelStarting: Boolean  // still true at the next start = NaniBot died while starting the tunnel
+        get() = sp.getBoolean("tunnelStarting", false)
+        set(v) { sp.edit().putBoolean("tunnelStarting", v).commit() }
+    var tunnelCrashed: Boolean
+        get() = sp.getBoolean("tunnelCrashed", false)
+        set(v) { sp.edit().putBoolean("tunnelCrashed", v).commit() }
+
+    // noBackupFilesDir: the sign-in belongs to this phone, so it stays out of Google backups
+    val tailnetDir: String = java.io.File(ctx.noBackupFilesDir, "tailnet").path
+
     val isSet: Boolean get() = host.isNotEmpty() && key.isNotEmpty()
     fun base(helper: Boolean = false) = "http://$host:${if (helper) helperPort else port}"
 }

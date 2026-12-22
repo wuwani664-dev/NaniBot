@@ -85,7 +85,7 @@ fun BotScreen(prefs: Prefs, api: Api, active: Boolean, toast: (String) -> Unit) 
         running.isNotEmpty() -> "${if (paused) "Paused" else "Running"}: ${running.joinToString()}" to (if (paused) Warn else Good)
         status.afUp -> "AutoFarmers open · nothing running" to Accent
         status.helperUp == true -> "AutoFarmers is closed" to Warn
-        status.helperUp == false -> "Laptop unreachable" to Bad
+        status.helperUp == false -> (if (Tailnet.needsLogin) "Sign in to Tailscale (Settings)" else "Laptop unreachable") to Bad
         else -> "Connecting…" to Muted
     }
 

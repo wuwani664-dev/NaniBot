@@ -19,7 +19,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Logout
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.Link
-import androidx.compose.material.icons.rounded.LinkOff
 import androidx.compose.material.icons.rounded.NetworkCheck
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -85,14 +84,19 @@ fun SettingsScreen(prefs: Prefs, api: Api, onSaved: () -> Unit, toast: (String) 
                 result = "Testing…" to Muted
                 scope.launch {
                     val bot = api.getJson("/status", timeoutMs = 5000)
+                    val from = System.currentTimeMillis()
                     val helper = api.getJson("/ping", helper = true, timeoutMs = 5000)
+                    val ms = System.currentTimeMillis() - from
+                    val route = if (prefs.builtIn) Tailnet.route(prefs.host).ifEmpty { "built-in" } else "Tailscale app"
                     fun word(r: Api.Result) = when {
                         r.ok -> "connected"; r.code == 403 -> "wrong key"; r.code == 0 -> "not reachable"; else -> "error ${r.code}"
                     }
                     val ok = bot.ok && helper.ok
-                    result = ("Bot (port ${prefs.port}): ${word(bot)}\nHelper (port ${prefs.helperPort}): ${word(helper)}" +
+                    result = (("Bot (port ${prefs.port}): ${word(bot)}\nHelper (port ${prefs.helperPort}): ${word(helper)}" +
                         if (!helper.ok && helper.code == 0 && bot.ok) "\n\nHelper blocked: run install_phone_helper.bat as administrator on the laptop."
-                        else if (!bot.ok && helper.ok) "\n\nAutoFarmers is closed (the Bot tab can open it)." else "") to (if (ok) Good else Warn)
+                        else if (Tailnet.needsLogin) "\n\nSign in to Tailscale below."
+                        else if (!bot.ok && helper.ok) "\n\nAutoFarmers is closed (the Bot tab can open it)." else "") +
+                        (if (helper.ok) "\n\nReply in $ms ms, $route" else "")) to (if (ok) Good else Warn)
                 }
             }
             NeonButton("Save", Accent, onClick = { save(); toast("Saved"); onSaved() },
@@ -103,13 +107,14 @@ fun SettingsScreen(prefs: Prefs, api: Api, onSaved: () -> Unit, toast: (String) 
             TerminalPanel("connection test") {
                 for (line in t.lines()) Text(line, fontFamily = Mono, fontSize = 13.sp, lineHeight = 19.sp, color = when {
                     line.endsWith(": connected") -> Good
+                    line.startsWith("Reply in") -> Muted
                     line.startsWith("Bot (") || line.startsWith("Helper (") -> Bad
                     else -> c
                 })
             }
         }
         Spacer(Modifier.height(24.dp))
-        TailnetSection(prefs, beforeTest = { save() }, toast = toast)
+        TailnetSection(prefs, toast)
         Spacer(Modifier.height(24.dp))
         SectionLabel("Notifications")
         Spacer(Modifier.height(10.dp))
@@ -137,16 +142,17 @@ fun SettingsScreen(prefs: Prefs, api: Api, onSaved: () -> Unit, toast: (String) 
     }
 }
 
-/** Built-in Tailscale, test phase: sign in, connect, and check that the laptop answers through it. */
+/** Built-in Tailscale: switch, sign-in and status. Off = everything goes through the Tailscale app, as before. */
 @Composable
-private fun TailnetSection(prefs: Prefs, beforeTest: () -> Unit, toast: (String) -> Unit) {
+private fun TailnetSection(prefs: Prefs, toast: (String) -> Unit) {
     val ctx = LocalContext.current
     val clipboard = LocalClipboardManager.current
     val scope = rememberCoroutineScope()
     val st = Tailnet.status
+    var on by remember { mutableStateOf(prefs.builtIn) }
     var busy by remember { mutableStateOf(false) }
     var openLink by remember { mutableStateOf(false) }  // open the browser once, when the sign-in link arrives
-    var result by remember { mutableStateOf<List<Pair<String, Color>>>(emptyList()) }
+    var error by remember { mutableStateOf(if (prefs.tunnelCrashed) "Switched off: NaniBot crashed while starting it." else "") }
 
     fun browse(url: String) {
         try { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
@@ -157,78 +163,50 @@ private fun TailnetSection(prefs: Prefs, beforeTest: () -> Unit, toast: (String)
     LaunchedEffect(st.url, openLink) { if (openLink && st.url.isNotEmpty()) { openLink = false; browse(st.url) } }
     LaunchedEffect(st.connected) { if (st.connected) openLink = false }
 
-    SectionLabel("Built-in Tailscale (test)")
+    SectionLabel("Built-in Tailscale")
     Spacer(Modifier.height(10.dp))
-    Text("NaniBot's own connection to the laptop. For now only the test below uses it. Turn the Tailscale app off while testing.",
-        color = Muted, fontSize = 15.sp)
-    Spacer(Modifier.height(10.dp))
-    val (word, color) = when (st.state) {
-        "Off" -> "Off" to Muted
-        "Running" -> "Connected" to Good
-        "NeedsLogin" -> (if (st.url.isEmpty()) "Getting the sign-in link…" else "Sign in needed") to Warn
-        "NeedsMachineAuth" -> "Waiting for approval in Tailscale" to Warn
-        else -> "Connecting…" to Warn
-    }
-    Section { Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text("Status", Modifier.weight(1f))
-        Column(horizontalAlignment = Alignment.End) {
-            Text(word, color = color)
-            if (st.connected && st.ip.isNotEmpty()) Text(st.ip, color = Muted, fontFamily = Mono, fontSize = 12.sp)
-        }
-    } }
-    Spacer(Modifier.height(10.dp))
-    val button = Modifier.heightIn(min = 50.dp)
-    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        when {
-            st.off -> ActionButton("Connect", Icons.Rounded.Link, button.weight(1f), enabled = !busy) {
-                busy = true; openLink = true; result = emptyList()
-                scope.launch {
-                    Tailnet.start(ctx)?.let { result = listOf("Didn't start: $it" to Bad); openLink = false }
-                    busy = false
-                }
+    Section {
+        Row(Modifier.padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text("Use built-in Tailscale")
+                Text("On: the Tailscale app isn't needed. Off: NaniBot goes through the Tailscale app.", color = Muted, fontSize = 15.sp)
             }
-            st.connected -> ActionButton("Test laptop", Icons.Rounded.NetworkCheck, button.weight(1f), enabled = !busy) {
-                beforeTest()
-                busy = true; result = listOf("Testing…" to Muted)
-                scope.launch {
-                    fun line(name: String, code: Int) = when (code) {
-                        in 200..299 -> "$name: connected" to Good
-                        403 -> "$name: wrong key" to Bad
-                        0 -> "$name: not reachable" to Bad
-                        else -> "$name: error $code" to Bad
-                    }
-                    val bot = Tailnet.probe(prefs.base() + "/status", prefs.key)
-                    val from = System.currentTimeMillis()
-                    val helper = Tailnet.probe(prefs.base(helper = true) + "/ping", prefs.key)
-                    val ms = System.currentTimeMillis() - from
-                    val route = Tailnet.route(prefs.host)
-                    result = listOfNotNull(line("Bot (port ${prefs.port})", bot), line("Helper (port ${prefs.helperPort})", helper),
-                        if (helper in 200..299) "Reply in $ms ms" + (if (route.isEmpty()) "" else ", $route") to Muted else null)
-                    busy = false
-                }
+            Spacer(Modifier.width(12.dp))
+            NeonSwitch(checked = on, enabled = !busy, onCheckedChange = { want ->
+                on = want; busy = true; openLink = want; error = ""
+                scope.launch { Tailnet.use(want)?.let { error = "Didn't start: $it" }; busy = false }
+            })
+        }
+        if (on) Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            val (word, color) = when (st.state) {
+                "Running" -> "Connected" to Good
+                "NeedsLogin" -> (if (st.url.isEmpty()) "Getting the sign-in link…" else "Sign in needed") to Warn
+                "NeedsMachineAuth" -> "Waiting for approval in Tailscale" to Warn
+                else -> (if (error.isEmpty()) "Connecting…" else "Off") to Warn
             }
-            else -> ActionButton("Sign in", Icons.Rounded.Link, button.weight(1f), enabled = st.url.isNotEmpty()) { browse(st.url) }
-        }
-        if (!st.off) ActionButton("Disconnect", Icons.Rounded.LinkOff, button.weight(1f), enabled = !busy) {
-            busy = true; openLink = false; result = emptyList()
-            scope.launch { Tailnet.stop(); busy = false }
-        }
-    }
-    if (result.isNotEmpty()) {
-        Spacer(Modifier.height(14.dp))
-        TerminalPanel("built-in tailscale test") {
-            for ((t, c) in result) Text(t, fontFamily = Mono, fontSize = 13.sp, lineHeight = 19.sp, color = c)
+            Text("Status", Modifier.weight(1f))
+            Column(horizontalAlignment = Alignment.End) {
+                Text(word, color = color)
+                if (st.connected && st.ip.isNotEmpty()) Text(st.ip, color = Muted, fontFamily = Mono, fontSize = 12.sp)
+            }
         }
     }
-    if (!st.off || result.isNotEmpty()) {
+    if (error.isNotEmpty()) { Spacer(Modifier.height(10.dp)); Text(error, color = Bad, fontSize = 15.sp) }
+    if (on) {
         Spacer(Modifier.height(10.dp))
+        val button = Modifier.heightIn(min = 50.dp)
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            if (st.url.isNotEmpty()) ActionButton("Sign in", Icons.Rounded.Link, button.weight(1f)) { browse(st.url) }
             ActionButton("Copy log", Icons.Rounded.ContentCopy, button.weight(1f)) {
                 clipboard.setText(AnnotatedString(Tailnet.log())); toast("Log copied")
             }
             if (st.connected) ActionButton("Sign out", Icons.AutoMirrored.Rounded.Logout, button.weight(1f), enabled = !busy, tone = Bad) {
-                busy = true; result = emptyList()
-                scope.launch { toast(Tailnet.signOut()?.let { "Couldn't sign out: $it" } ?: "Signed out"); busy = false }
+                busy = true
+                scope.launch {
+                    val problem = Tailnet.signOut()
+                    if (problem == null) on = false
+                    toast(problem?.let { "Couldn't sign out: $it" } ?: "Signed out"); busy = false
+                }
             }
         }
     }

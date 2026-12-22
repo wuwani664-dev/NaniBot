@@ -60,6 +60,7 @@ class StatusService : Service() {
 
     override fun onCreate() {
         super.onCreate()
+        Tailnet.init(this)
         prefs = Prefs(this)
         api = Api(prefs)
         val nm = getSystemService(NotificationManager::class.java)
@@ -112,7 +113,7 @@ class StatusService : Service() {
         val r = api.tryGet("/info", timeoutMs = 6000)
         val n = if (!r.ok) {
             val h = api.tryGet("/ping", helper = true, timeoutMs = 5000)
-            build("NaniBot", if (h.ok) "AutoFarmers is closed" else "Laptop unreachable", running = false)
+            build("NaniBot", if (h.ok) "AutoFarmers is closed" else if (Tailnet.needsLogin) "Sign in to Tailscale again in Settings" else "Laptop unreachable", running = false)
         } else {
             val info = r.json()
             val running = info.optJSONArray("running")

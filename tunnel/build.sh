@@ -3,6 +3,7 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 export ANDROID_NDK_HOME="${ANDROID_NDK_HOME:-${ANDROID_NDK_LATEST_HOME:-}}"
+go test proxy.go proxy_test.go
 bin="$(mktemp -d)"
 GOBIN="$bin" go install golang.org/x/mobile/cmd/gomobile golang.org/x/mobile/cmd/gobind
 mkdir -p ../app/libs

@@ -16,8 +16,6 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.withContext
 import java.io.BufferedInputStream
 import java.io.InputStream
-import java.net.HttpURLConnection
-import java.net.URL
 import java.util.concurrent.atomic.AtomicReference
 
 /** Live MJPEG picture: frame, real fps, and the HTTP code of the last failed try (0 = unreachable). */
@@ -38,11 +36,12 @@ fun rememberStream(url: String?, key: String, enabled: Boolean = true): StreamSt
             while (isActive) {
                 var code = 0
                 try {
-                    val c = URL(url).openConnection() as HttpURLConnection
-                    c.connectTimeout = 4000
-                    c.readTimeout = 6000
+                    val c = Tailnet.open(url)
+                    Tailnet.timeouts(c, 4000, 6000)
                     c.setRequestProperty("X-Key", key)
-                    code = c.responseCode
+                    val reply = c.responseCode
+                    Tailnet.check(c)
+                    code = reply
                     if (code == 200) {
                         // Reader drains the connection as fast as frames arrive; the decoder only ever shows the
                         // newest one. So a slow phone skips frames instead of falling seconds behind the game.
