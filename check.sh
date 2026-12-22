@@ -17,6 +17,7 @@ adb shell pm grant $P android.permission.POST_NOTIFICATIONS
 start; sleep 5; adb shell input tap 290 595; sleep 2
 for i in 1 2 3; do adb shell input swipe 5 420 5 120 600; sleep 1; done
 flip "Use built-in Tailscale"; sleep 10; shot 1-on
+for i in 1 2 3; do adb shell input swipe 5 420 5 120 600; sleep 1; done
 flip "Status in notification bar"; sleep 2; shot 3-notif-off
 say "== notification off, home"; adb shell input keyevent HOME; sleep 5; peer f; sleep 150; peer "g after 150s"
 adb shell input tap 28 595 >/dev/null
