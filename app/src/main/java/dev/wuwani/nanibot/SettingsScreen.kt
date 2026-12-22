@@ -97,6 +97,12 @@ fun SettingsScreen(prefs: Prefs, api: Api, onSaved: () -> Unit, toast: (String) 
                         else if (Tailnet.needsLogin) "\n\nSign in to Tailscale below."
                         else if (!bot.ok && helper.ok) "\n\nAutoFarmers is closed (the Bot tab can open it)." else "") +
                         (if (helper.ok) "\n\nReply in $ms ms, $route" else "")) to (if (ok) Good else Warn)
+                    if (helper.ok) {  // how smooth the picture is: compare built-in and Tailscale app with it
+                        val (text, tone) = result!!
+                        result = "$text\nPicture: measuring…" to tone
+                        val picture = measureStream(prefs.base(helper = true) + "/desktop/stream?w=1600&q=70&fps=60", prefs.key)
+                        result = "$text\nPicture: ${picture ?: "didn't load"}" to tone
+                    }
                 }
             }
             NeonButton("Save", Accent, onClick = { save(); toast("Saved"); onSaved() },
@@ -107,7 +113,7 @@ fun SettingsScreen(prefs: Prefs, api: Api, onSaved: () -> Unit, toast: (String) 
             TerminalPanel("connection test") {
                 for (line in t.lines()) Text(line, fontFamily = Mono, fontSize = 13.sp, lineHeight = 19.sp, color = when {
                     line.endsWith(": connected") -> Good
-                    line.startsWith("Reply in") -> Muted
+                    line.startsWith("Reply in") || line.startsWith("Picture:") -> Muted
                     line.startsWith("Bot (") || line.startsWith("Helper (") -> Bad
                     else -> c
                 })

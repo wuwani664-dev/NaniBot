@@ -104,6 +104,35 @@ fun rememberStream(url: String?, key: String, enabled: Boolean = true): StreamSt
     return st
 }
 
+/** Loads the picture for 6 seconds without showing it: "24 fps, 31 Mbit/s, longest pause 90 ms", or null if it fails. */
+suspend fun measureStream(url: String, key: String): String? = withContext(Dispatchers.IO) {
+    try {
+        val c = Tailnet.open(url)
+        Tailnet.timeouts(c, 4000, 6000)
+        c.setRequestProperty("X-Key", key)
+        val code = c.responseCode
+        Tailnet.check(c)
+        if (code != 200) return@withContext null
+        val input = BufferedInputStream(c.inputStream, 1 shl 16)
+        val buf = ByteArray(1 shl 16)
+        var start = 0L; var last = 0L; var pause = 0L; var bytes = 0L; var frames = 0
+        while (isActive) {
+            var left = readPartLength(input) ?: break
+            val size = left
+            while (left > 0) { val n = input.read(buf, 0, minOf(left, buf.size)); if (n < 0) break; left -= n }
+            if (left > 0) break
+            val now = System.nanoTime() / 1_000_000
+            if (start == 0L) { start = now; last = now; continue }  // the first picture only starts the clock
+            frames++; bytes += size
+            pause = maxOf(pause, now - last); last = now
+            if (now - start >= 6000) break
+        }
+        c.disconnect()
+        val ms = last - start
+        if (frames == 0 || ms <= 0) null else "${frames * 1000L / ms} fps, ${bytes * 8 / 1000 / ms} Mbit/s, longest pause $pause ms"
+    } catch (e: Exception) { null }
+}
+
 /** One part's headers ("--frame", "Content-Type", "Content-Length: N", blank line) -> N. */
 private fun readPartLength(input: InputStream): Int? {
     var length: Int? = null

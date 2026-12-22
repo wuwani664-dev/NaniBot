@@ -51,6 +51,7 @@ var (
 	client *local.Client
 	web    *proxy
 	state  string
+	host   Host
 
 	logMu   sync.Mutex
 	logRing []string
@@ -142,7 +143,7 @@ func Start(dir string, h Host) error {
 		s.Close()
 		return err
 	}
-	srv, client, web, state = s, c, w, dir
+	srv, client, web, state, host = s, c, w, dir, h
 	return nil
 }
 
@@ -193,6 +194,21 @@ func ProxyToken() string {
 		return ""
 	}
 	return web.token
+}
+
+// NetworkChanged makes Tailscale look for the best route again. Android has to call it on every network change:
+// by itself Tailscale only checks every 10 minutes there.
+func NetworkChanged() {
+	mu.Lock()
+	s, h := srv, host
+	mu.Unlock()
+	if s == nil {
+		return
+	}
+	interfaces(h) // updates the default route first
+	if m, ok := s.Sys().NetMon.GetOK(); ok {
+		m.InjectEvent()
+	}
 }
 
 // Stop disconnects. The sign-in is kept.

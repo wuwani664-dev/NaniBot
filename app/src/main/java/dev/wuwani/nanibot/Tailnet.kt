@@ -4,6 +4,8 @@ import android.app.ActivityManager
 import android.app.ApplicationExitInfo
 import android.content.Context
 import android.net.ConnectivityManager
+import android.net.LinkProperties
+import android.net.Network
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
@@ -74,8 +76,26 @@ object Tailnet {
             Tunnel.start(prefs.tailnetDir, NetworkInfo(app))
             token = Tunnel.proxyToken()
             port = Tunnel.proxyPort().toInt()
+            watchNetwork()
             Handler(Looper.getMainLooper()).postDelayed({ prefs.tunnelStarting = false }, 15000)
         } catch (e: Exception) { prefs.tunnelStarting = false; throw e }
+    }
+
+    private var watching = false
+
+    /** Wi-Fi / mobile data changed: look for the best route right away. */
+    private fun watchNetwork() {
+        if (watching) return
+        watching = true
+        val changed = { thread { try { Tunnel.networkChanged() } catch (e: Throwable) { } }; Unit }
+        app.getSystemService(ConnectivityManager::class.java).registerDefaultNetworkCallback(object : ConnectivityManager.NetworkCallback() {
+            private var last: String? = null
+            override fun onLinkPropertiesChanged(network: Network, lp: LinkProperties) {
+                val now = "$network ${lp.interfaceName} ${lp.linkAddresses}"
+                if (now != last) { last = now; changed() }
+            }
+            override fun onLost(network: Network) { last = null; changed() }
+        })
     }
 
     @Synchronized private fun halt() { if (used) Tunnel.stop(); port = 0 }
