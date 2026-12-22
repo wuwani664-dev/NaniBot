@@ -1,0 +1,50 @@
+2026-12-22T20:05:25Z WRN An updated version of Headscale has been found (0.30.0-beta.1 vs. your current v0.29.9). Check it out https://github.com/juanfont/headscale/releases
+
+2026-12-22T20:05:25Z INF no private key file at path, creating... path=/tmp/hs/noise_private.key
+2026-12-22T20:05:25Z INF Opening database database=sqlite3 path=/tmp/hs/db.sqlite
+2026-12-22T20:05:25Z INF starting headscale commit=22e4ee9a40b2d2a2ed2c189c10465fbf2b197323 version=v0.29.9
+2026-12-22T20:05:25Z INF Clients with a lower minimum version will be rejected minimum_version=v1.80
+2026-12-22T20:05:25Z INF HA subnet router health probing enabled interval=10000 timeout=5000
+2026-12-22T20:05:25Z INF listening and serving HTTP on: 0.0.0.0:8080
+2026-12-22T20:05:25Z INF listening and serving debug and metrics on: 127.0.0.1:9090
+2026-12-22T20:05:31Z INF user created user.name=nani
+2026-12-22T20:05:34Z INF http request bytes=176 elapsed=0.170951 method=GET path=/key proto=HTTP/1.1 remote=127.0.0.1:56090 status=200
+2026-12-22T20:05:35Z INF http request bytes=249 elapsed=783.673518 method=POST path=/machine/register proto=HTTP/2.0 remote=127.0.0.1:56096 status=200
+2026-12-22T20:05:35Z INF http request bytes=0 elapsed=499.396699 method=POST path=/machine/map proto=HTTP/2.0 remote=127.0.0.1:56096 status=200
+2026-12-22T20:05:36Z INF node connected machine.key=[QrwoB] node.expired=false node.id=1 node.is_tagged=false node.key=[XFUN0] node.name=laptop node.online=true user.name=nani
+2026-12-22T20:05:36Z INF ../../headscale/headscale/hscontrol/poll.go:293 > node has connected chan=0x1caa631f5570 component=poll machine.key=[QrwoB] node.expired=false node.id=1 node.is_tagged=false node.key=[XFUN0] node.name=laptop node.online=false omit_peers=false stream=true user.name=nani
+2026-12-22T20:05:36Z INF http request bytes=0 elapsed=484.275067 method=POST path=/machine/map proto=HTTP/2.0 remote=127.0.0.1:56096 status=200
+2026-12-22T20:05:37Z INF http request bytes=0 elapsed=499.206723 method=POST path=/machine/map proto=HTTP/2.0 remote=127.0.0.1:56096 status=200
+2026-12-22T20:11:23Z INF http request bytes=176 elapsed=0.148208 method=GET path=/key proto=HTTP/1.1 remote=127.0.0.1:46544 status=200
+2026-12-22T20:11:24Z INF http request bytes=249 elapsed=718.229274 method=POST path=/machine/register proto=HTTP/2.0 remote=127.0.0.1:46546 status=200
+2026-12-22T20:11:24Z INF http request bytes=0 elapsed=498.803789 method=POST path=/machine/map proto=HTTP/2.0 remote=127.0.0.1:46546 status=200
+2026-12-22T20:11:25Z INF node connected machine.key=[jt5Gf] node.expired=false node.id=2 node.is_tagged=false node.key=[nIrCj] node.name=nanibot node.online=true user.name=nani
+2026-12-22T20:11:25Z INF ../../headscale/headscale/hscontrol/poll.go:293 > node has connected chan=0x1caa63199180 component=poll machine.key=[jt5Gf] node.expired=false node.id=2 node.is_tagged=false node.key=[nIrCj] node.name=nanibot node.online=false omit_peers=false stream=true user.name=nani
+2026-12-22T20:11:25Z INF http request bytes=0 elapsed=472.123455 method=POST path=/machine/map proto=HTTP/2.0 remote=127.0.0.1:46546 status=200
+2026-12-22T20:11:26Z INF http request bytes=0 elapsed=498.64316 method=POST path=/machine/map proto=HTTP/2.0 remote=127.0.0.1:46546 status=200
+2026-12-22T20:13:44Z INF http request bytes=0 elapsed=140799.684477 method=POST path=/ts2021 proto=HTTP/1.1 remote=127.0.0.1:46546 status=101
+2026-12-22T20:13:54Z INF node disconnected machine.key=[jt5Gf] node.expired=false node.id=2 node.is_tagged=false node.key=[nIrCj] node.name=nanibot node.online=false user.name=nani
+2026-12-22T20:13:54Z INF ../../headscale/headscale/hscontrol/poll.go:246 > node has disconnected chan=0x1caa63199180 component=poll machine.key=[jt5Gf] node.expired=false node.id=2 node.is_tagged=false node.key=[nIrCj] node.name=nanibot node.online=false omit_peers=false stream=true user.name=nani
+2026-12-22T20:13:54Z INF http request bytes=6290 elapsed=150211.452379 method=POST path=/machine/map proto=HTTP/2.0 remote=127.0.0.1:46546 status=200
+2026-12-22T20:14:18Z INF http request bytes=176 elapsed=0.142056 method=GET path=/key proto=HTTP/1.1 remote=127.0.0.1:56416 status=200
+2026-12-22T20:14:19Z INF http request bytes=249 elapsed=435.914053 method=POST path=/machine/register proto=HTTP/2.0 remote=127.0.0.1:56424 status=200
+2026-12-22T20:14:19Z INF http request bytes=0 elapsed=498.605189 method=POST path=/machine/map proto=HTTP/2.0 remote=127.0.0.1:56424 status=200
+2026-12-22T20:14:20Z INF node connected machine.key=[jt5Gf] node.expired=false node.id=2 node.is_tagged=false node.key=[nIrCj] node.name=nanibot node.online=true user.name=nani
+2026-12-22T20:14:20Z INF ../../headscale/headscale/hscontrol/poll.go:293 > node has connected chan=0x1caa63366230 component=poll machine.key=[jt5Gf] node.expired=false node.id=2 node.is_tagged=false node.key=[nIrCj] node.name=nanibot node.online=false omit_peers=false stream=true user.name=nani
+2026-12-22T20:14:20Z INF http request bytes=0 elapsed=487.648422 method=POST path=/machine/map proto=HTTP/2.0 remote=127.0.0.1:56424 status=200
+2026-12-22T20:14:21Z INF http request bytes=0 elapsed=481.808886 method=POST path=/machine/map proto=HTTP/2.0 remote=127.0.0.1:56424 status=200
+2026-12-22T20:16:39Z INF http request bytes=0 elapsed=140421.138166 method=POST path=/ts2021 proto=HTTP/1.1 remote=127.0.0.1:56424 status=101
+2026-12-22T20:16:49Z INF node disconnected machine.key=[jt5Gf] node.expired=false node.id=2 node.is_tagged=false node.key=[nIrCj] node.name=nanibot node.online=false user.name=nani
+2026-12-22T20:16:49Z INF ../../headscale/headscale/hscontrol/poll.go:246 > node has disconnected chan=0x1caa63366230 component=poll machine.key=[jt5Gf] node.expired=false node.id=2 node.is_tagged=false node.key=[nIrCj] node.name=nanibot node.online=false omit_peers=false stream=true user.name=nani
+2026-12-22T20:16:49Z INF http request bytes=6550 elapsed=150214.013121 method=POST path=/machine/map proto=HTTP/2.0 remote=127.0.0.1:56424 status=200
+2026-12-22T20:16:59Z INF http request bytes=176 elapsed=0.160935 method=GET path=/key proto=HTTP/1.1 remote=127.0.0.1:60414 status=200
+2026-12-22T20:16:59Z INF http request bytes=249 elapsed=522.514799 method=POST path=/machine/register proto=HTTP/2.0 remote=127.0.0.1:60416 status=200
+2026-12-22T20:17:00Z INF http request bytes=0 elapsed=498.821065 method=POST path=/machine/map proto=HTTP/2.0 remote=127.0.0.1:60416 status=200
+2026-12-22T20:17:00Z INF node connected machine.key=[jt5Gf] node.expired=false node.id=2 node.is_tagged=false node.key=[nIrCj] node.name=nanibot node.online=true user.name=nani
+2026-12-22T20:17:00Z INF ../../headscale/headscale/hscontrol/poll.go:293 > node has connected chan=0x1caa633c1260 component=poll machine.key=[jt5Gf] node.expired=false node.id=2 node.is_tagged=false node.key=[nIrCj] node.name=nanibot node.online=false omit_peers=false stream=true user.name=nani
+2026-12-22T20:17:01Z INF http request bytes=0 elapsed=475.715972 method=POST path=/machine/map proto=HTTP/2.0 remote=127.0.0.1:60416 status=200
+2026-12-22T20:17:01Z INF http request bytes=0 elapsed=494.504031 method=POST path=/machine/map proto=HTTP/2.0 remote=127.0.0.1:60416 status=200
+2026-12-22T20:19:19Z INF http request bytes=0 elapsed=140512.777764 method=POST path=/ts2021 proto=HTTP/1.1 remote=127.0.0.1:60416 status=101
+2026-12-22T20:19:29Z INF node disconnected machine.key=[jt5Gf] node.expired=false node.id=2 node.is_tagged=false node.key=[nIrCj] node.name=nanibot node.online=false user.name=nani
+2026-12-22T20:19:29Z INF ../../headscale/headscale/hscontrol/poll.go:246 > node has disconnected chan=0x1caa633c1260 component=poll machine.key=[jt5Gf] node.expired=false node.id=2 node.is_tagged=false node.key=[nIrCj] node.name=nanibot node.online=false omit_peers=false stream=true user.name=nani
+2026-12-22T20:19:29Z INF http request bytes=5682 elapsed=150217.36391 method=POST path=/machine/map proto=HTTP/2.0 remote=127.0.0.1:60416 status=200

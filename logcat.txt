@@ -1,0 +1,14 @@
+12-22 20:10:48.889   969   969 I AndroidRuntime: VM exiting with result code 0, cleanup skipped.
+12-22 20:11:19.191  4411  4411 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-22 20:11:19.210  4411  4411 I AndroidRuntime: Using default boot image
+12-22 20:11:19.211  4411  4411 I AndroidRuntime: Leaving lock profiling enabled
+12-22 20:11:19.686  4411  4411 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-22 20:11:21.269  4411  4411 D AndroidRuntime: Shutting down VM
+12-22 20:11:23.134  3270  3398 I GoLog   : defaultroute: update from Android, ifName = wlan0 (was )
+12-22 20:11:23.135  3270  3398 I GoLog   : defaultgateway: update from Android, gateway = 10.0.2.2 (was )
+12-22 20:11:37.767  4827  4827 D AndroidRuntime: >>>>>> START com.android.internal.os.RuntimeInit uid 2000 <<<<<<
+12-22 20:11:37.773  4827  4827 I AndroidRuntime: Using default boot image
+12-22 20:11:37.773  4827  4827 I AndroidRuntime: Leaving lock profiling enabled
+12-22 20:11:38.000  4827  4827 D AndroidRuntime: Calling main entry com.android.commands.uiautomator.Launcher
+12-22 20:11:39.213  4827  4827 D AndroidRuntime: Shutting down VM
+12-22 20:19:37.385   521   613 D ActivityManager: freezing 3270 dev.wuwani.nanibot

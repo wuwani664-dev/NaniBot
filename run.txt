@@ -1,0 +1,28 @@
+Performing Streamed Install
+Success
+flip Use built-in Tailscale 103 236
+flip Status in notification bar 121 418
+20:11:42 == notification off, home
+20:11:48 f: [('nanibot', 'online')] requests: 1
+20:14:18 g after 150s: [('nanibot', 'offline')] requests: 1
+20:14:18 reopened 1
+20:14:21 1 3 20:14:20 8765 100.64.0.1:8765 None "%s" %s %s GET /stream HTTP/1.1 200 -
+20:14:23 2 4 20:14:23 8765 100.64.0.1:8765 None "%s" %s %s GET /info HTTP/1.1 200 -
+20:14:26 3 5 20:14:25 8765 100.64.0.1:8765 None "%s" %s %s GET /info HTTP/1.1 200 -
+20:14:28 4 6 20:14:28 8765 100.64.0.1:8765 None "%s" %s %s GET /info HTTP/1.1 200 -
+20:14:31 5 7 20:14:31 8765 100.64.0.1:8765 None "%s" %s %s GET /info HTTP/1.1 200 -
+20:14:33 6 8 20:14:33 8765 100.64.0.1:8765 None "%s" %s %s GET /info HTTP/1.1 200 -
+20:14:36 7 8 20:14:33 8765 100.64.0.1:8765 None "%s" %s %s GET /info HTTP/1.1 200 -
+20:14:38 8 9 20:14:36 8765 100.64.0.1:8765 None "%s" %s %s GET /info HTTP/1.1 200 -
+20:16:59 away 1: [('nanibot', 'offline')] requests: 10
+20:16:59 reopened 2
+20:17:01 1 12 20:17:01 8765 100.64.0.1:8765 None "%s" %s %s GET /stream HTTP/1.1 200 -
+20:17:03 2 13 20:17:03 8765 100.64.0.1:8765 None "%s" %s %s GET /info HTTP/1.1 200 -
+20:17:06 3 14 20:17:06 8765 100.64.0.1:8765 None "%s" %s %s GET /info HTTP/1.1 200 -
+20:17:08 4 15 20:17:08 8765 100.64.0.1:8765 None "%s" %s %s GET /info HTTP/1.1 200 -
+20:17:11 5 16 20:17:11 8765 100.64.0.1:8765 None "%s" %s %s GET /info HTTP/1.1 200 -
+20:17:13 6 17 20:17:13 8765 100.64.0.1:8765 None "%s" %s %s GET /info HTTP/1.1 200 -
+20:17:16 7 18 20:17:16 8765 100.64.0.1:8765 None "%s" %s %s GET /info HTTP/1.1 200 -
+20:17:18 8 19 20:17:18 8765 100.64.0.1:8765 None "%s" %s %s GET /info HTTP/1.1 200 -
+20:19:39 away 2: [('nanibot', 'offline')] requests: 19
+pid 3270
