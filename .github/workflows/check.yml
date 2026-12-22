@@ -1,0 +1,45 @@
+name: Tailscale check (temporary)
+on: { push: { branches: [tailscale-check] } }
+permissions: { contents: write }
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 17 }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: "8.7" }
+      - uses: actions/setup-go@v5
+        with: { go-version-file: tunnel/go.mod, cache: false }
+      - run: |
+          mkdir -p out; exec > >(tee out/build.txt) 2>&1
+          curl -fsSLo /tmp/headscale https://github.com/juanfont/headscale/releases/download/v0.29.9/headscale_0.29.9_linux_amd64; chmod +x /tmp/headscale
+          curl -fsSLo /tmp/hs.yaml https://raw.githubusercontent.com/juanfont/headscale/v0.29.9/config-example.yaml
+          sed -i -e 's#^server_url:.*#server_url: http://10.0.2.2:8080#' -e 's#^listen_addr:.*#listen_addr: 0.0.0.0:8080#' -e 's#/var/lib/headscale#/tmp/hs#g' -e 's#/var/run/headscale#/tmp/hs#g' /tmp/hs.yaml
+          mkdir -p /tmp/hs
+          (cd tunnel && GOBIN=/tmp/ts go install tailscale.com/cmd/tailscale tailscale.com/cmd/tailscaled) || (cd /tmp && GOBIN=/tmp/ts go install tailscale.com/cmd/tailscale@v1.106.7 && GOBIN=/tmp/ts go install tailscale.com/cmd/tailscaled@v1.106.7)
+          nohup /tmp/headscale -c /tmp/hs.yaml serve > out/headscale.txt 2>&1 &
+          sleep 6
+          H="/tmp/headscale -c /tmp/hs.yaml"
+          $H users create nani; $H users list
+          KEY=$($H preauthkeys create -u 1 --reusable -e 24h -o json | python3 -c 'import json,sys; print(json.load(sys.stdin)["key"])')
+          nohup /tmp/ts/tailscaled --tun=userspace-networking --statedir=/tmp/td --socket=/tmp/td.sock > out/laptop.txt 2>&1 & echo $! > /tmp/td.pid
+          sleep 3
+          /tmp/ts/tailscale --socket=/tmp/td.sock up --login-server=http://127.0.0.1:8080 --authkey=$KEY --hostname=laptop
+          /tmp/ts/tailscale --socket=/tmp/td.sock ip -4
+          pip install --break-system-packages pillow || pip install pillow
+          nohup python3 laptop.py > out/requests.txt 2>&1 &
+          sed -i "s#@KEY@#$KEY#" tunnel/tunnel.go
+          TUNNEL_TARGET=android/amd64 tunnel/build.sh
+          gradle :app:assembleRelease --no-daemon
+      - run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules
+          sudo udevadm control --reload-rules; sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with: { api-level: 34, arch: x86_64, target: google_apis, script: bash check.sh }
+      - if: always()
+        run: |
+          mkdir -p out; cd out && git init -q -b tailscale-check-out && git add . && git -c user.name=check -c user.email=check@localhost commit -qm check
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" tailscale-check-out

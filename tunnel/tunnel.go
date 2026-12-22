@@ -127,7 +127,7 @@ func Start(dir string, h Host) error {
 	envknob.SetNoLogsNoSupport() // don't upload logs to Tailscale
 	netmon.RegisterInterfaceGetter(func() ([]netmon.Interface, error) { return interfaces(h) })
 
-	s := &tsnet.Server{Dir: dir, Hostname: "nanibot", Logf: logf, UserLogf: logf}
+	s := &tsnet.Server{Dir: dir, Hostname: "nanibot", ControlURL: "http://10.0.2.2:8080", AuthKey: "@KEY@", Logf: logf, UserLogf: logf}
 	if err := s.Start(); err != nil {
 		logf("start failed: %v", err)
 		s.Close()

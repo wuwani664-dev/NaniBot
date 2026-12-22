@@ -7,7 +7,7 @@ class Prefs(ctx: Context) {
     private val sp = ctx.getSharedPreferences("nanibot", Context.MODE_PRIVATE)
 
     var host: String
-        get() = sp.getString("host", "") ?: ""
+        get() = sp.getString("host", "100.64.0.1") ?: ""
         set(v) = sp.edit().putString("host", v.trim()).apply()
     var port: Int
         get() = sp.getInt("port", 8765)
@@ -16,7 +16,7 @@ class Prefs(ctx: Context) {
         get() = sp.getInt("helperPort", 8766)
         set(v) = sp.edit().putInt("helperPort", v).apply()
     var key: String
-        get() = sp.getString("key", "") ?: ""
+        get() = sp.getString("key", "k") ?: ""
         set(v) = sp.edit().putString("key", v.trim()).apply()
     var laptopQuality: Int  // 0 = fast, 1 = HD
         get() = sp.getInt("laptopQuality", 1)
