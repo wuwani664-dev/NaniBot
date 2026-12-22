@@ -20,6 +20,19 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.7"
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: tunnel/go.mod
+          cache: false
+      - name: Reuse the built-in Tailscale if tunnel/ didn't change
+        id: tunnel
+        uses: actions/cache@v4
+        with:
+          path: app/libs
+          key: tunnel-${{ hashFiles('tunnel/**') }}
+      - name: Build the built-in Tailscale
+        if: steps.tunnel.outputs.cache-hit != 'true'
+        run: tunnel/build.sh
       - name: Build
         run: gradle :app:assembleRelease --no-daemon
       - name: Rename
