@@ -18,7 +18,9 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -277,6 +279,8 @@ private fun FarmerList(api: Api, catalog: JSONObject, running: List<String>, onO
         NeonField(value = query, onValueChange = { query = it }, placeholder = "Search", leadingIcon = Icons.Rounded.Search,
             modifier = Modifier.fillMaxWidth())
         Spacer(Modifier.height(6.dp))
+        androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
+        val cols = if (maxWidth >= 700.dp) 2 else 1  // two columns on a tablet
         LazyColumn(Modifier.fillMaxSize()) {
             for (i in 0 until groups.length()) {
                 val g = groups.getJSONObject(i)
@@ -287,10 +291,12 @@ private fun FarmerList(api: Api, catalog: JSONObject, running: List<String>, onO
                 item(key = "g_" + g.optString("title")) {
                     SectionLabel(g.optString("title"), Modifier.padding(top = 16.dp, bottom = 8.dp))
                 }
-                items(shown, key = { it.optString("name") }) { f ->
+                items(shown.chunked(cols), key = { r -> r.first().optString("name") }) { rowItems ->
+                  Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                  for (f in rowItems) {
                     val name = f.optString("name")
                     val on = name in running
-                    Row(Modifier.fillMaxWidth().padding(bottom = 6.dp).background(Surface1)
+                    Row(Modifier.weight(1f).padding(bottom = 6.dp).background(Surface1)
                         .border(1.dp, if (on) Good.copy(alpha = 0.55f) else Line).edge(if (on) Good else LineBright)
                         .clickable { onOpen(name) }
                         .padding(start = 12.dp, top = 8.dp, end = 12.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -299,9 +305,13 @@ private fun FarmerList(api: Api, catalog: JSONObject, running: List<String>, onO
                         Text(name, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
                         if (on) Text("RUNNING", modifier = Modifier.padding(start = 10.dp), color = Good, fontSize = 13.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
                     }
+                  }
+                  repeat(cols - rowItems.size) { Spacer(Modifier.weight(1f)) }
+                  }
                 }
             }
             item { Spacer(Modifier.height(24.dp)) }
+        }
         }
     }
 }
@@ -339,8 +349,9 @@ private fun FarmerPage(api: Api, f: JSONObject, status: BotStatus, toast: (Strin
         if (r.ok) { tab = 2; onStarted() }
     }
 
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-        FarmerImage(api, reqImage ?: f.optString("image").ifBlank { null }, Modifier.fillMaxWidth().aspectRatio(16f / 10f).border(1.dp, LineBright))
+    val header: @Composable () -> Unit = {
+        FarmerImage(api, reqImage ?: f.optString("image").ifBlank { null },
+            Modifier.fillMaxWidth().aspectRatio(16f / 10f).border(1.dp, LineBright))
         Spacer(Modifier.height(12.dp))
         NeonTitle(name, size = 20.sp)
         Text(f.optString("group"), color = Muted, fontSize = 15.sp)
@@ -358,7 +369,8 @@ private fun FarmerPage(api: Api, f: JSONObject, status: BotStatus, toast: (Strin
             else -> NeonButton(if (other.isNotEmpty()) "Stop ${other.first()} and start this" else "Start", Good,
                 onClick = { start() }, enabled = !busy && status.afUp, modifier = Modifier.fillMaxWidth())
         }
-        Spacer(Modifier.height(14.dp))
+    }
+    val body: @Composable () -> Unit = {
         NeonTabs(listOf("Setup", "Team", "Activity"), tab) { tab = it }
         Spacer(Modifier.height(12.dp))
         when (tab) {
@@ -367,6 +379,25 @@ private fun FarmerPage(api: Api, f: JSONObject, status: BotStatus, toast: (Strin
             else -> ActivityTab(status, name)
         }
         Spacer(Modifier.height(24.dp))
+    }
+
+    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxSize()) {
+        if (maxWidth >= 700.dp) {
+            // Tablet / landscape: picture and buttons on the left, tabs on the right, each scrolls by itself.
+            Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(20.dp)) {
+                Column(Modifier.weight(0.38f).fillMaxHeight().verticalScroll(rememberScrollState())) { header() }
+                Column(Modifier.weight(0.62f).fillMaxHeight().verticalScroll(rememberScrollState())) { body() }
+            }
+        } else {
+            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+                // Keep the picture from eating the whole screen on big portrait screens.
+                Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                    Column(Modifier.widthIn(max = 520.dp)) { header() }
+                }
+                Spacer(Modifier.height(14.dp))
+                body()
+            }
+        }
     }
 }
 
