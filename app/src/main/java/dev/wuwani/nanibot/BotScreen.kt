@@ -21,6 +21,7 @@ import androidx.compose.material.icons.automirrored.rounded.Article
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.CloudUpload
 import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.Key
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
@@ -57,7 +58,7 @@ fun BotScreen(prefs: Prefs, api: Api, active: Boolean, toast: (String) -> Unit) 
     val status = rememberBotStatus(prefs, api, active)
     val info = status.info
     var reply by remember { mutableStateOf<String?>(null) }
-    var sheet by remember { mutableStateOf("") }  // "", "farmers", "demons", "logs"
+    var sheet by remember { mutableStateOf("") }  // "", "farmers", "demons", "logs", "keys"
     var confirm by remember { mutableStateOf<Pair<String, () -> Unit>?>(null) }
     var unlocked by remember { mutableStateOf(prefs.ownerPin.isNotBlank()) }
     var pinDialog by remember { mutableStateOf(false) }
@@ -158,14 +159,14 @@ fun BotScreen(prefs: Prefs, api: Api, active: Boolean, toast: (String) -> Unit) 
 
             if (status.owner && !unlocked) {
                 Spacer(Modifier.height(14.dp))
-                SectionLabel("GitHub")
+                SectionLabel("Owner")
                 Spacer(Modifier.height(6.dp))
                 ActionButton(if (status.ownerPinSet) "Unlock owner tools" else "Set owner PIN", Icons.Rounded.Lock) { pinDialog = true }
             }
             if (status.owner && unlocked) {
             Spacer(Modifier.height(14.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
-                SectionLabel("GitHub", Modifier.weight(1f))
+                SectionLabel("Owner", Modifier.weight(1f))
                 androidx.compose.material3.TextButton(onClick = { prefs.ownerPin = ""; unlocked = false; toast("Owner tools locked on this phone.") }) {
                     Text("Lock", fontSize = 15.sp)
                 }
@@ -183,6 +184,7 @@ fun BotScreen(prefs: Prefs, api: Api, active: Boolean, toast: (String) -> Unit) 
                         scope.launch { toast(api.postMsg("/job/friend", JSONObject(), helper = true)); jobPoke++ }
                     }
                 }
+                ActionButton("Friend keys", Icons.Rounded.Key, enabled = status.helperUp == true) { sheet = "keys" }
             }
             }
             job?.let { j ->
@@ -221,6 +223,7 @@ fun BotScreen(prefs: Prefs, api: Api, active: Boolean, toast: (String) -> Unit) 
     when (sheet) {
         "farmers" -> FarmersSheet(api, onStart = { run(it) }, onClose = { sheet = "" })
         "demons" -> DemonsSheet(prefs, onStart = { run(it) }, onClose = { sheet = "" })
+        "keys" -> KeysSheet(api, onClose = { sheet = "" })
         "logs" -> LogsSheet(api, onCommand = { run(it, long = true) }, onClose = { sheet = "" })
     }
     if (pinDialog) {
@@ -242,8 +245,8 @@ fun BotScreen(prefs: Prefs, api: Api, active: Boolean, toast: (String) -> Unit) 
                 }
             }) {
             Column {
-                Text(if (setting) "4-12 digits. Needed for Sync and Push friend version, even with the laptop's key."
-                     else "Unlocks Sync and Push friend version on this phone.", color = Muted, fontSize = 15.sp)
+                Text(if (setting) "4-12 digits. Needed for Sync, Push friend version and Friend keys, even with the laptop's key."
+                     else "Unlocks Sync, Push friend version and Friend keys on this phone.", color = Muted, fontSize = 15.sp)
                 Spacer(Modifier.height(10.dp))
                 NeonField(value = pin, onValueChange = { v -> pin = v.filter { it.isDigit() }.take(12) }, label = "PIN",
                     modifier = Modifier.fillMaxWidth(),
