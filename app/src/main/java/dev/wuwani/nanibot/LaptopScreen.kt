@@ -156,7 +156,7 @@ fun LaptopScreen(prefs: Prefs, api: Api, active: Boolean, toast: (String) -> Uni
             // floating info + tools
             StatusPill(if (stream.live) "${stream.fps} fps" + (if (scale > 1.01f) " · ${"%.1f".format(scale)}×" else "") else "offline",
                 if (stream.live) Good else Muted, Modifier.align(Alignment.TopStart).padding(10.dp))
-            OverlayTools(Modifier.align(Alignment.CenterEnd)) {
+            OverlayTools(prefs.toolsHidden, { prefs.toolsHidden = it }, Modifier.align(Alignment.CenterEnd)) {
                 OverlayButton(Icons.Rounded.KeyboardArrowUp, "Scroll up") { mouse("scroll", dy = -360) }
                 OverlayButton(Icons.Rounded.KeyboardArrowDown, "Scroll down") { mouse("scroll", dy = 360) }
                 OverlayButton(Icons.Rounded.ZoomOutMap, "Fit") { scale = 1f; offset = Offset.Zero }

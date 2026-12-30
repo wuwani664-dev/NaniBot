@@ -1,5 +1,6 @@
 package dev.wuwani.nanibot
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateDpAsState
@@ -7,6 +8,8 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandHorizontally
+import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -33,6 +36,8 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.ChevronLeft
+import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
@@ -377,10 +382,21 @@ fun OverlayButton(icon: ImageVector, description: String, on: Boolean = false, o
     }
 }
 
-/** The buttons over a video. Scrolls when the screen is too low for all of them (sideways, or with the keyboard open). */
+/** The buttons over a video. Scrolls when the screen is too low for all of them (sideways, or with the keyboard open).
+ *  The slim tab beside them tucks them away so they don't cover the picture. [marked] = cyan tab while hidden (touch is on). */
 @Composable
-fun OverlayTools(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
-    Column(modifier.verticalScroll(rememberScrollState()).padding(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp), content = content)
+fun OverlayTools(hidden: Boolean, onHidden: (Boolean) -> Unit, modifier: Modifier = Modifier, marked: Boolean = false, content: @Composable ColumnScope.() -> Unit) {
+    val lit = hidden && marked
+    Row(modifier, verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(28.dp, 56.dp).background(if (lit) Accent else Bg.copy(alpha = 0.7f)).border(1.dp, if (lit) Accent else LineControl)
+            .clickable(role = Role.Button) { onHidden(!hidden) }, contentAlignment = Alignment.Center) {
+            Icon(if (hidden) Icons.Rounded.ChevronLeft else Icons.Rounded.ChevronRight, if (hidden) "Show buttons" else "Hide buttons",
+                Modifier.size(24.dp), tint = if (lit) OnAccent else Ink)
+        }
+        AnimatedVisibility(!hidden, enter = expandHorizontally(), exit = shrinkHorizontally()) {
+            Column(Modifier.verticalScroll(rememberScrollState()).padding(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp), content = content)
+        }
+    }
 }
 
 /** Message in the middle of a video screen without a picture, in cyan corner brackets. */

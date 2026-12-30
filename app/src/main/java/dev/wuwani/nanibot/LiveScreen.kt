@@ -106,7 +106,7 @@ fun LiveScreen(prefs: Prefs, api: Api, active: Boolean, toast: (String) -> Unit)
                 }) else null)
             StatusPill(pillText, pillColor, Modifier.align(Alignment.TopStart).padding(start = 10.dp, top = 10.dp, end = 72.dp))
 
-            OverlayTools(Modifier.align(Alignment.CenterEnd)) {
+            OverlayTools(prefs.toolsHidden, { prefs.toolsHidden = it }, Modifier.align(Alignment.CenterEnd), marked = touch) {
                 OverlayButton(Icons.Rounded.TouchApp, "Touch", on = touch) { touch = !touch; toast(if (touch) "Touch on" else "Touch off") }
                 if (running.isNotEmpty()) {
                     OverlayButton(if (paused) Icons.Rounded.PlayArrow else Icons.Rounded.Pause, if (paused) "Resume" else "Pause", on = paused) {

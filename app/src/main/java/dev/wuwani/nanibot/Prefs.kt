@@ -1,6 +1,9 @@
 package dev.wuwani.nanibot
 
 import android.content.Context
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 
 /** Where the laptop is: Tailscale IP, AutoFarmers page port, helper port, key. */
 class Prefs(ctx: Context) {
@@ -21,6 +24,10 @@ class Prefs(ctx: Context) {
     var laptopQuality: Int  // 0 = fast, 1 = HD
         get() = sp.getInt("laptopQuality", 1)
         set(v) = sp.edit().putInt("laptopQuality", v).apply()
+    private var toolsHiddenState by mutableStateOf(sp.getBoolean("toolsHidden", false))
+    var toolsHidden: Boolean  // side buttons over the video tucked away (Live and Laptop share it)
+        get() = toolsHiddenState
+        set(v) { toolsHiddenState = v; sp.edit().putBoolean("toolsHidden", v).apply() }
     var demons: String
         get() = sp.getString("demons", "indura") ?: "indura"
         set(v) = sp.edit().putString("demons", v).apply()
